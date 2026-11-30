@@ -10,6 +10,11 @@
 
 LinguaCast listens while people talk, shows live captions with their translation, detects which language each person is speaking, and keeps a running **summary, key ideas and tone** of the conversation. A laptop can **host live captions** for a classroom or a meeting: phones and browser tabs in the same room join over Wi-Fi, speak into their own device, and everybody sees the same translated subtitles.
 
+### ▶️ Try it online: **[luis123ok.github.io/LinguaCast](https://luis123ok.github.io/LinguaCast/)**
+
+Open it in Chrome or Edge → **Try the Demo** → tap the microphone. No installation and no API key needed.
+(The online version supports Demo, Live Translator and Face-to-Face. To *join* a Desktop host, run the Web app locally — browsers block `ws://` connections from an `https://` page.)
+
 > Built for the Kotlin Multiplatform Contest 2026 by Luis Guillermo Huarcaya Tito (Systems Engineering student, Universidad Nacional de Cañete, Peru).
 
 ---
