@@ -18,6 +18,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProcessingBackendTest {
+    // The backend runs in the test's own scope (not backgroundScope) so that advanceUntilIdle()
+    // executes its worker; close() cancels it at the end of each test.
 
     /** Upper-cases the text instead of calling the network. */
     private class FakeEngine : TranslationEngine {
@@ -37,7 +39,7 @@ class ProcessingBackendTest {
     @Test
     fun utterancesAreTranslatedAndAnalyzed() = runTest {
         val engine = FakeEngine()
-        val backend = ProcessingBackend(backgroundScope, engine) { AnalysisLanguage.ENGLISH }
+        val backend = ProcessingBackend(this, engine) { AnalysisLanguage.ENGLISH }
 
         backend.onUtterance("Ana", "hola", Language.SPANISH)
         advanceUntilIdle()
@@ -46,12 +48,13 @@ class ProcessingBackendTest {
         assertEquals("HOLA", segment.translation)
         assertEquals(Language.SPANISH, segment.language)
         assertNotNull(backend.state.value.analysis)
+        backend.close()
     }
 
     @Test
     fun queuedUtterancesFromTheSameSpeakerAreMergedIntoOneRequest() = runTest {
         val engine = FakeEngine()
-        val backend = ProcessingBackend(backgroundScope, engine) { AnalysisLanguage.ENGLISH }
+        val backend = ProcessingBackend(this, engine) { AnalysisLanguage.ENGLISH }
 
         backend.onUtterance("Ana", "uno", null)
         backend.onUtterance("Ana", "dos", null)
@@ -60,16 +63,18 @@ class ProcessingBackendTest {
 
         assertEquals(listOf("uno dos tres"), engine.requests)
         assertEquals("UNO DOS TRES", backend.state.value.segments.single().translation)
+        backend.close()
     }
 
     @Test
     fun emptyAudioClipsAreDropped() = runTest {
-        val backend = ProcessingBackend(backgroundScope, FakeEngine()) { AnalysisLanguage.ENGLISH }
+        val backend = ProcessingBackend(this, FakeEngine()) { AnalysisLanguage.ENGLISH }
 
         backend.onAudio("Desk", ByteArray(10))
         advanceUntilIdle()
 
         assertTrue(backend.state.value.segments.isEmpty())
+        backend.close()
     }
 
     @Test
