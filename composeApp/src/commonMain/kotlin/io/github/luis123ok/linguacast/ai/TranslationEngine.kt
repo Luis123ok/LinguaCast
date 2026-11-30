@@ -1,0 +1,40 @@
+package io.github.luis123ok.linguacast.ai
+
+import io.github.luis123ok.linguacast.model.Analysis
+import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.Segment
+
+/** Result of translating one utterance. */
+data class TranslationResult(
+    /** Cleaned-up transcript (for audio input this is the transcription itself). */
+    val transcript: String,
+    val language: Language?,
+    val translation: String,
+)
+
+/** Output language for the live analysis panel. */
+enum class AnalysisLanguage(val label: String) { ENGLISH("English"), SPANISH("Español") }
+
+/**
+ * The AI brain of the app. Every platform uses the same implementation from `commonMain`;
+ * only the way speech reaches it differs.
+ */
+interface TranslationEngine {
+    /** Detects the language of [text] and translates it to the opposite language (ES ↔ EN). */
+    suspend fun translate(text: String, hint: Language?, context: List<Segment>): TranslationResult
+
+    /** Transcribes a short WAV clip, detects its language and translates it in a single call. */
+    suspend fun transcribeAndTranslate(wav: ByteArray, context: List<Segment>): TranslationResult
+
+    /** Summarizes the conversation and estimates its tone. */
+    suspend fun analyze(segments: List<Segment>, outputLanguage: AnalysisLanguage): Analysis
+}
+
+/** Errors the UI knows how to explain to the user. */
+sealed class EngineException(message: String) : Exception(message) {
+    class MissingApiKey : EngineException("Add your free Gemini API key in Settings, or try Demo mode.")
+    class InvalidApiKey : EngineException("Gemini rejected the API key. Check it in Settings.")
+    class RateLimited : EngineException("Free-tier limit reached. Waiting a moment before retrying…")
+    class Network(detail: String) : EngineException("Network error: $detail")
+    class BadResponse(detail: String) : EngineException("Unexpected AI response: $detail")
+}

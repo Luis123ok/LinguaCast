@@ -1,0 +1,170 @@
+package io.github.luis123ok.linguacast.ui.conversation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.TranscriptState
+import io.github.luis123ok.linguacast.ui.components.MicButton
+
+/**
+ * Face-to-face mode. Put the phone flat on a table between two people:
+ * the top half is rotated 180° so the person across the table can read it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ConversationScreen(controller: ConversationController, flipByDefault: Boolean, onBack: () -> Unit) {
+    val state by controller.backend.state.collectAsState()
+    val languages by controller.languages.collectAsState()
+    val activeSide by controller.activeSide.collectAsState()
+    val isListening by controller.speech.isListening.collectAsState()
+    val speechError by controller.speechError.collectAsState()
+    var flipped by remember { mutableStateOf(flipByDefault) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Face-to-Face") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+                actions = {
+                    IconButton(onClick = { flipped = !flipped }) {
+                        Icon(Icons.Filled.ScreenRotation, contentDescription = "Flip top half")
+                    }
+                    IconButton(onClick = controller::swapLanguages) {
+                        Icon(Icons.Filled.SwapVert, contentDescription = "Swap languages")
+                    }
+                    IconButton(onClick = controller::clear) { Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear") }
+                },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            HalfPanel(
+                side = Side.FAR,
+                language = languages.getValue(Side.FAR),
+                state = state,
+                listening = isListening && activeSide == Side.FAR,
+                onMic = { controller.toggleMic(Side.FAR) },
+                background = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.weight(1f).then(if (flipped) Modifier.rotate(180f) else Modifier),
+            )
+            HorizontalDivider(thickness = 2.dp)
+            HalfPanel(
+                side = Side.NEAR,
+                language = languages.getValue(Side.NEAR),
+                state = state,
+                listening = isListening && activeSide == Side.NEAR,
+                onMic = { controller.toggleMic(Side.NEAR) },
+                background = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+            (speechError ?: state.error)?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(8.dp))
+            }
+        }
+    }
+}
+
+/** One person's half: shows what the OTHER person said, translated into this person's language. */
+@Composable
+private fun HalfPanel(
+    side: Side,
+    language: Language,
+    state: TranscriptState,
+    listening: Boolean,
+    onMic: () -> Unit,
+    background: Color,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    val lines = state.segments.takeLast(MAX_LINES)
+    val partial = state.partials[side.name]
+
+    LaunchedEffect(lines.size, lines.lastOrNull()?.translation) {
+        if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1)
+    }
+
+    Box(modifier.fillMaxWidth().background(background).padding(16.dp)) {
+        Column(Modifier.fillMaxSize()) {
+            Text(
+                "${language.badge} · ${language.displayName}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(lines, key = { it.id }) { segment ->
+                    val mine = segment.speaker == side.name
+                    if (mine) {
+                        // What I said, small: so I can check it was understood.
+                        Text("${language.youLabel()}: ${segment.original}", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text(
+                            segment.translation ?: "…",
+                            fontSize = 26.sp,
+                            lineHeight = 31.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+            partial?.let {
+                Text(it, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.outline)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                MicButton(isListening = listening, onClick = onMic, size = 64.dp)
+                Text(
+                    if (listening) language.listeningLabel() else language.tapToSpeakLabel(),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
+}
+
+private fun Language.youLabel() = if (this == Language.SPANISH) "Tú" else "You"
+private fun Language.tapToSpeakLabel() = if (this == Language.SPANISH) "Toca para hablar" else "Tap to speak"
+private fun Language.listeningLabel() = if (this == Language.SPANISH) "Escuchando…" else "Listening…"
+
+private const val MAX_LINES = 30
