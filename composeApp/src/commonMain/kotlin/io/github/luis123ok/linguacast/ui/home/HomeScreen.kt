@@ -74,7 +74,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    "Real-time Spanish ↔ English voice translation with live AI analysis.",
+                    "Real-time Spanish – English voice translation with live AI analysis.",
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(

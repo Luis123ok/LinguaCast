@@ -139,8 +139,16 @@ cd LinguaCast
 
 1. Open <https://aistudio.google.com/apikey> and sign in with a Google account.
 2. Click **Create API key** → choose or create a project → copy the key.
-3. In the app, open **Settings ⚙️**, paste the key and tap **Save**. It is stored only on that device.
-   On Desktop you can instead set an environment variable before launching: `GEMINI_API_KEY=your_key`.
+3. Give the key to the app in **one** of these ways:
+   - **In the app:** open **Settings ⚙️**, paste the key and tap **Save**. It is remembered on that device/browser.
+   - **At build time (recommended for your own machine):** add this line to `local.properties` in the project root
+     (the file is git-ignored, so the key is never committed):
+     ```properties
+     GEMINI_API_KEY=your_key_here
+     ```
+     Every build you make locally (Android, Desktop and Web) then starts with the key already set and opens
+     directly in the Live Translator. You can also use an environment variable named `GEMINI_API_KEY`.
+   > ⚠️ Never commit the key or add it as a CI secret: anything built into the public Web demo can be read by anyone.
 
 ### 3. Run it
 

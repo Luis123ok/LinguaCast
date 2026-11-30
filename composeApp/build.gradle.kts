@@ -11,6 +11,41 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
+// ---------------------------------------------------------------------------------------------
+// Optional build-time API key: put GEMINI_API_KEY=... in local.properties (never committed)
+// or in the GEMINI_API_KEY environment variable. CI builds have no key, so public builds
+// (GitHub Pages, Releases) never contain one.
+// ---------------------------------------------------------------------------------------------
+val localProperties = java.util.Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val geminiApiKey: String = (localProperties.getProperty("GEMINI_API_KEY") ?: System.getenv("GEMINI_API_KEY") ?: "")
+    .trim()
+    .filter { it.isLetterOrDigit() || it in "-_." }
+
+val generateBuildSecrets by tasks.registering {
+    val outputDir = layout.buildDirectory.dir("generated/buildSecrets/kotlin")
+    val key = geminiApiKey
+    inputs.property("geminiApiKey", key)
+    outputs.dir(outputDir)
+    doLast {
+        val file = outputDir.get().file("io/github/luis123ok/linguacast/BuildSecrets.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            listOf(
+                "package io.github.luis123ok.linguacast",
+                "",
+                "/** Generated at build time from local.properties. Do not edit. */",
+                "internal object BuildSecrets {",
+                "    const val GEMINI_API_KEY: String = \"$key\"",
+                "}",
+                "",
+            ).joinToString("\n"),
+        )
+    }
+}
+
 kotlin {
     androidTarget {
         compilerOptions {
@@ -42,6 +77,9 @@ kotlin {
     sourceSets {
         val desktopMain by getting
 
+        commonMain {
+            kotlin.srcDir(generateBuildSecrets)
+        }
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)

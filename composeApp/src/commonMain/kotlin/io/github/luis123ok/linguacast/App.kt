@@ -44,7 +44,7 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
         AppSettings(
             settings = Settings(),
             defaultDeviceName = platformName,
-            defaultApiKey = services.defaultApiKey,
+            defaultApiKey = services.defaultApiKey ?: BuildSecrets.GEMINI_API_KEY.ifBlank { null },
             defaultHostAddress = services.defaultHostAddress,
         )
     }
@@ -52,7 +52,10 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
     val gemini = remember {
         GeminiEngine(httpClient, apiKey = { settings.current.apiKey }, model = { settings.current.model })
     }
-    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    // With an API key already configured, open straight into the translator.
+    var screen by remember {
+        mutableStateOf(if (settings.current.apiKey.isNotBlank()) Screen.Live(LiveMode.SOLO) else Screen.Home)
+    }
     val goHome = { screen = Screen.Home }
 
     backHandler(screen != Screen.Home, goHome)

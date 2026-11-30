@@ -76,7 +76,7 @@ private fun CaptionCard(segment: Segment, presentation: Boolean) {
                     color = MaterialTheme.colorScheme.primary,
                 )
                 segment.language?.let {
-                    Text("${it.badge} → ${it.opposite.badge}", style = MaterialTheme.typography.labelLarge)
+                    Text("${it.badge} › ${it.opposite.badge}", style = MaterialTheme.typography.labelLarge)
                 }
             }
             Text(segment.original, fontSize = originalSize, color = MaterialTheme.colorScheme.onSurfaceVariant)

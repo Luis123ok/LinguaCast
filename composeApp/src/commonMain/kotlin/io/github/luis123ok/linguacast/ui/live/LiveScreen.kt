@@ -178,7 +178,7 @@ private fun ConnectionBanner(info: ConnectionInfo) {
 }
 
 private fun emptyHint(controller: LiveController): String = when (controller.mode) {
-    LiveMode.DEMO -> "Tap the microphone to play a scripted Spanish ↔ English conversation."
+    LiveMode.DEMO -> "Tap the microphone to play a scripted Spanish – English conversation."
     LiveMode.HOST -> "Waiting for speech… Other devices can join with the address above."
     LiveMode.JOIN -> "Captions from the session will appear here. Tap the mic to speak too."
     LiveMode.SOLO -> "Tap the microphone and start speaking in Spanish or English."

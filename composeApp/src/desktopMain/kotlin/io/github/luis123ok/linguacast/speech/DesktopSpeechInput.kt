@@ -30,7 +30,7 @@ import kotlin.math.sqrt
  * Because Gemini hears the audio, the spoken language is detected automatically.
  */
 class DesktopSpeechInput(private val scope: CoroutineScope) : SpeechInput {
-    override val engineName = "Microphone → Gemini audio"
+    override val engineName = "Microphone + Gemini audio"
     override val supportsAutoLanguage = true
 
     private val _isListening = MutableStateFlow(false)
