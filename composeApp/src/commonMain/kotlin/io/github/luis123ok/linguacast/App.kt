@@ -38,10 +38,7 @@ private sealed interface Screen {
  * @param backHandler lets Android plug in its system back button; other platforms ignore it.
  */
 @Composable
-fun App(
-    services: PlatformServices,
-    backHandler: @Composable (enabled: Boolean, onBack: () -> Unit) -> Unit = { _, _ -> },
-) {
+fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, onBack: () -> Unit) -> Unit = { _, _ -> }) {
     val httpClient = remember { createHttpClient() }
     val settings = remember {
         AppSettings(

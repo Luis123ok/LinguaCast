@@ -23,10 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * Android stops after each pause, so we restart automatically to keep listening until the user taps stop.
  * Must be used from the main thread.
  */
-class AndroidSpeechInput(
-    private val context: Context,
-    private val requestPermission: () -> Unit,
-) : SpeechInput {
+class AndroidSpeechInput(private val context: Context, private val requestPermission: () -> Unit) : SpeechInput {
     override val engineName = "Android SpeechRecognizer"
     override val supportsAutoLanguage = false
 
@@ -87,7 +84,6 @@ class AndroidSpeechInput(
     private fun restartIfStillListening() {
         handler.postDelayed({ if (_isListening.value) listenOnce() }, RESTART_DELAY_MS)
     }
-
 
     private val listener = object : RecognitionListener {
         override fun onPartialResults(partialResults: Bundle?) {

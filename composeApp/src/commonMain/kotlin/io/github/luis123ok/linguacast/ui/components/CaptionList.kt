@@ -30,12 +30,7 @@ import io.github.luis123ok.linguacast.model.TranscriptState
 
 /** Scrolling list of captions: original speech (small) + translation (big), like live subtitles. */
 @Composable
-fun CaptionList(
-    state: TranscriptState,
-    presentation: Boolean,
-    emptyHint: String,
-    modifier: Modifier = Modifier,
-) {
+fun CaptionList(state: TranscriptState, presentation: Boolean, emptyHint: String, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val itemCount = state.segments.size + state.partials.size
 
@@ -86,7 +81,10 @@ private fun CaptionCard(segment: Segment, presentation: Boolean) {
             }
             Text(segment.original, fontSize = originalSize, color = MaterialTheme.colorScheme.onSurfaceVariant)
             when {
-                segment.isPending -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                segment.isPending -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     Text("Translating…", color = MaterialTheme.colorScheme.outline)
                 }

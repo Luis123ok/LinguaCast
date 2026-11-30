@@ -32,11 +32,7 @@ import io.github.luis123ok.linguacast.model.Sentiment
 /** "What is this conversation about, and how does it feel?" — refreshed every few lines. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AnalysisPanel(
-    analysis: Analysis?,
-    isAnalyzing: Boolean,
-    modifier: Modifier = Modifier,
-) {
+fun AnalysisPanel(analysis: Analysis?, isAnalyzing: Boolean, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

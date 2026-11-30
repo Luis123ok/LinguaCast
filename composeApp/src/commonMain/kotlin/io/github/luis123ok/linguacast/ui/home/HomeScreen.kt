@@ -85,7 +85,11 @@ fun HomeScreen(
 
                 if (!hasApiKey) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
                             Icon(Icons.Filled.Key, contentDescription = null)
                             Column(Modifier.weight(1f)) {
                                 Text("Add your free Gemini API key", fontWeight = FontWeight.SemiBold)
@@ -96,10 +100,25 @@ fun HomeScreen(
                     }
                 }
 
-                ModeCard(Icons.Filled.RecordVoiceOver, "Live Translator", "Speak and watch captions, translation and live analysis appear.", onSolo)
-                ModeCard(Icons.Filled.Forum, "Face-to-Face", "Split screen for two people at a table, each in their own language.", onConversation)
+                ModeCard(
+                    Icons.Filled.RecordVoiceOver,
+                    "Live Translator",
+                    "Speak and watch captions, translation and live analysis appear.",
+                    onSolo,
+                )
+                ModeCard(
+                    Icons.Filled.Forum,
+                    "Face-to-Face",
+                    "Split screen for two people at a table, each in their own language.",
+                    onConversation,
+                )
                 if (canHost) {
-                    ModeCard(Icons.Filled.Cast, "Host Live Captions", "Show subtitles on this screen while phones and browsers in the room join and speak.", onHost)
+                    ModeCard(
+                        Icons.Filled.Cast,
+                        "Host Live Captions",
+                        "Show subtitles on this screen while phones and browsers in the room join and speak.",
+                        onHost,
+                    )
                 }
 
                 Card(Modifier.fillMaxWidth()) {

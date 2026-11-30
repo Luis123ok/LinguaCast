@@ -26,12 +26,7 @@ import androidx.compose.ui.unit.dp
 
 /** Big microphone button with a pulsing halo while listening. */
 @Composable
-fun MicButton(
-    isListening: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    size: Dp = 88.dp,
-) {
+fun MicButton(isListening: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 88.dp) {
     val transition = rememberInfiniteTransition(label = "mic")
     val halo by transition.animateFloat(
         initialValue = 1f,

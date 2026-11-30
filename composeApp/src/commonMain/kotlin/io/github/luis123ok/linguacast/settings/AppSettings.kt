@@ -19,12 +19,7 @@ data class UserPreferences(
  * Persistent preferences, backed by multiplatform-settings:
  * SharedPreferences on Android, java.util.prefs on Desktop and localStorage on Web.
  */
-class AppSettings(
-    private val settings: Settings,
-    defaultDeviceName: String,
-    defaultApiKey: String?,
-    defaultHostAddress: String,
-) {
+class AppSettings(private val settings: Settings, defaultDeviceName: String, defaultApiKey: String?, defaultHostAddress: String) {
     private val _preferences = MutableStateFlow(
         UserPreferences(
             apiKey = settings.getString(KEY_API, "").ifBlank { defaultApiKey.orEmpty() },

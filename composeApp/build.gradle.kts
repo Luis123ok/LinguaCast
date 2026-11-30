@@ -119,7 +119,7 @@ compose.desktop {
         mainClass = "io.github.luis123ok.linguacast.MainKt"
 
         nativeDistributions {
-            targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
+            targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "LinguaCast"
             packageVersion = "1.0.0"
             // javax.sound (microphone) lives in the java.desktop module; jdk.unsupported is needed by Ktor.

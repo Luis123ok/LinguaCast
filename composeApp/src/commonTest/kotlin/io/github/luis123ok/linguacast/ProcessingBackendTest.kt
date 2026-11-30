@@ -28,8 +28,7 @@ class ProcessingBackendTest {
             return TranslationResult(text, Language.SPANISH, text.uppercase())
         }
 
-        override suspend fun transcribeAndTranslate(wav: ByteArray, context: List<Segment>) =
-            TranslationResult("", null, "")
+        override suspend fun transcribeAndTranslate(wav: ByteArray, context: List<Segment>) = TranslationResult("", null, "")
 
         override suspend fun analyze(segments: List<Segment>, outputLanguage: AnalysisLanguage) =
             Analysis(summary = "${segments.size} lines")

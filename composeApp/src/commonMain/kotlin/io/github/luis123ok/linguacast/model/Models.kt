@@ -6,14 +6,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class Language(val code: String, val displayName: String, val badge: String, val speechLocale: String) {
     SPANISH("es", "Español", "ES", "es-ES"),
-    ENGLISH("en", "English", "EN", "en-US");
+    ENGLISH("en", "English", "EN", "en-US"),
+    ;
 
     val opposite: Language
         get() = if (this == SPANISH) ENGLISH else SPANISH
 
     companion object {
-        fun fromCode(code: String?): Language? =
-            entries.firstOrNull { it.code.equals(code?.trim(), ignoreCase = true) }
+        fun fromCode(code: String?): Language? = entries.firstOrNull { it.code.equals(code?.trim(), ignoreCase = true) }
     }
 }
 

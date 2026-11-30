@@ -26,10 +26,7 @@ import java.net.NetworkInterface
 import java.util.concurrent.ConcurrentHashMap
 
 /** Desktop-only WebSocket server (Ktor CIO) that phones and browsers on the same network can join. */
-class KtorLiveHost(
-    parentScope: CoroutineScope,
-    private val port: Int = SessionCodec.DEFAULT_PORT,
-) : LiveHost {
+class KtorLiveHost(parentScope: CoroutineScope, private val port: Int = SessionCodec.DEFAULT_PORT) : LiveHost {
 
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]) + Dispatchers.IO)
     private val sessions = ConcurrentHashMap.newKeySet<DefaultWebSocketSession>()

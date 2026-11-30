@@ -12,27 +12,32 @@ data class DemoLine(val speaker: String, val language: Language, val text: Strin
 /** A short scripted conversation between a tourist and a guide in Cañete, Peru. */
 val DemoScript: List<DemoLine> = listOf(
     DemoLine(
-        "Guide", Language.SPANISH,
+        "Guide",
+        Language.SPANISH,
         "¡Bienvenidos a Cañete! Hoy vamos a visitar la playa Cerro Azul.",
         "Welcome to Cañete! Today we are going to visit Cerro Azul beach.",
     ),
     DemoLine(
-        "Tourist", Language.ENGLISH,
+        "Tourist",
+        Language.ENGLISH,
         "That sounds amazing. How long does it take to get there?",
         "Suena increíble. ¿Cuánto tiempo se tarda en llegar?",
     ),
     DemoLine(
-        "Guide", Language.SPANISH,
+        "Guide",
+        Language.SPANISH,
         "Unos veinte minutos en auto. Luego almorzaremos ceviche fresco.",
         "About twenty minutes by car. Then we will have fresh ceviche for lunch.",
     ),
     DemoLine(
-        "Tourist", Language.ENGLISH,
+        "Tourist",
+        Language.ENGLISH,
         "Perfect, I love seafood. Is it safe to swim at this time of year?",
         "Perfecto, me encantan los mariscos. ¿Es seguro nadar en esta época del año?",
     ),
     DemoLine(
-        "Guide", Language.SPANISH,
+        "Guide",
+        Language.SPANISH,
         "Sí, en verano el mar está tranquilo, pero siempre hay salvavidas.",
         "Yes, in summer the sea is calm, but there are always lifeguards.",
     ),
@@ -65,18 +70,30 @@ class DemoEngine : TranslationEngine {
         val count = segments.size
         return when {
             count <= 2 -> Analysis(
-                summary = if (spanish) "Un guía da la bienvenida a un turista y planean visitar Cerro Azul."
-                else "A guide welcomes a tourist and they plan a visit to Cerro Azul beach.",
-                keyPoints = if (spanish) listOf("Bienvenida a Cañete", "Playa Cerro Azul", "Tiempo de viaje")
-                else listOf("Welcome to Cañete", "Cerro Azul beach", "Travel time"),
+                summary = if (spanish) {
+                    "Un guía da la bienvenida a un turista y planean visitar Cerro Azul."
+                } else {
+                    "A guide welcomes a tourist and they plan a visit to Cerro Azul beach."
+                },
+                keyPoints = if (spanish) {
+                    listOf("Bienvenida a Cañete", "Playa Cerro Azul", "Tiempo de viaje")
+                } else {
+                    listOf("Welcome to Cañete", "Cerro Azul beach", "Travel time")
+                },
                 sentiment = Sentiment.POSITIVE,
                 formal = false,
             )
             else -> Analysis(
-                summary = if (spanish) "Organizan el viaje a la playa, un almuerzo de ceviche y hablan de la seguridad al nadar."
-                else "They organize the beach trip and a ceviche lunch, and discuss swimming safety.",
-                keyPoints = if (spanish) listOf("20 minutos en auto", "Almuerzo de ceviche", "Mar tranquilo en verano", "Salvavidas")
-                else listOf("20-minute drive", "Ceviche lunch", "Calm summer sea", "Lifeguards on duty"),
+                summary = if (spanish) {
+                    "Organizan el viaje a la playa, un almuerzo de ceviche y hablan de la seguridad al nadar."
+                } else {
+                    "They organize the beach trip and a ceviche lunch, and discuss swimming safety."
+                },
+                keyPoints = if (spanish) {
+                    listOf("20 minutos en auto", "Almuerzo de ceviche", "Mar tranquilo en verano", "Salvavidas")
+                } else {
+                    listOf("20-minute drive", "Ceviche lunch", "Calm summer sea", "Lifeguards on duty")
+                },
                 sentiment = Sentiment.POSITIVE,
                 formal = false,
             )

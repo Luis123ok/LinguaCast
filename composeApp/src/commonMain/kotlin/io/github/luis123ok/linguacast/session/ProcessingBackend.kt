@@ -109,7 +109,13 @@ class ProcessingBackend(
                     removeSegment(work.segmentId) // silence or noise
                 } else {
                     updateSegment(work.segmentId) {
-                        it.copy(original = result.transcript.ifBlank { it.original }, language = result.language, translation = result.translation)
+                        it.copy(
+                            original = result.transcript.ifBlank {
+                                it.original
+                            },
+                            language = result.language,
+                            translation = result.translation,
+                        )
                     }
                     linesSinceAnalysis++
                     maybeAnalyze()

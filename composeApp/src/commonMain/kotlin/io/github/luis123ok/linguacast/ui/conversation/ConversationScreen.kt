@@ -138,7 +138,11 @@ private fun HalfPanel(
                     val mine = segment.speaker == side.name
                     if (mine) {
                         // What I said, small: so I can check it was understood.
-                        Text("${language.youLabel()}: ${segment.original}", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${language.youLabel()}: ${segment.original}",
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     } else {
                         Text(
                             segment.translation ?: "…",

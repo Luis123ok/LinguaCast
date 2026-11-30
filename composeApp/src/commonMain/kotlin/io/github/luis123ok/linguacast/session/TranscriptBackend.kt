@@ -22,9 +22,4 @@ interface TranscriptBackend {
     fun close()
 }
 
-data class ConnectionInfo(
-    val title: String,
-    val detail: String,
-    val connected: Boolean,
-    val addresses: List<String> = emptyList(),
-)
+data class ConnectionInfo(val title: String, val detail: String, val connected: Boolean, val addresses: List<String> = emptyList())

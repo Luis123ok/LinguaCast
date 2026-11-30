@@ -13,46 +13,26 @@ internal data class GenerateContentRequest(
 )
 
 @Serializable
-internal data class Content(
-    val parts: List<Part>,
-    val role: String? = null,
-)
+internal data class Content(val parts: List<Part>, val role: String? = null)
 
 @Serializable
-internal data class Part(
-    val text: String? = null,
-    val inlineData: InlineData? = null,
-)
+internal data class Part(val text: String? = null, val inlineData: InlineData? = null)
 
 @Serializable
-internal data class InlineData(
-    val mimeType: String,
-    val data: String,
-)
+internal data class InlineData(val mimeType: String, val data: String)
 
 @Serializable
-internal data class GenerationConfig(
-    val temperature: Double? = null,
-    val responseMimeType: String? = null,
-)
+internal data class GenerationConfig(val temperature: Double? = null, val responseMimeType: String? = null)
 
 @Serializable
-internal data class GenerateContentResponse(
-    val candidates: List<Candidate> = emptyList(),
-)
+internal data class GenerateContentResponse(val candidates: List<Candidate> = emptyList())
 
 @Serializable
-internal data class Candidate(
-    val content: Content? = null,
-)
+internal data class Candidate(val content: Content? = null)
 
 /** JSON the model is asked to return for a translation. */
 @Serializable
-internal data class TranslationJson(
-    val transcript: String = "",
-    val language: String = "",
-    val translation: String = "",
-)
+internal data class TranslationJson(val transcript: String = "", val language: String = "", val translation: String = "")
 
 /** JSON the model is asked to return for the analysis panel. */
 @Serializable

@@ -18,11 +18,7 @@ enum class Side { NEAR, FAR }
  * Face-to-face mode: the screen is split in two halves, one per person.
  * Each person taps their own microphone; the other half shows the translation, facing the other person.
  */
-class ConversationController(
-    scope: CoroutineScope,
-    val backend: TranscriptBackend,
-    val speech: SpeechInput,
-) {
+class ConversationController(scope: CoroutineScope, val backend: TranscriptBackend, val speech: SpeechInput) {
     private val _languages = MutableStateFlow(mapOf(Side.NEAR to Language.SPANISH, Side.FAR to Language.ENGLISH))
     val languages: StateFlow<Map<Side, Language>> = _languages.asStateFlow()
 

@@ -150,8 +150,11 @@ private fun MicBar(controller: LiveController, isListening: Boolean, spokenLangu
 private fun ConnectionBanner(info: ConnectionInfo) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (info.connected) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.errorContainer,
+            containerColor = if (info.connected) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.errorContainer
+            },
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {

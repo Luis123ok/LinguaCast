@@ -24,12 +24,8 @@ import kotlinx.coroutines.launch
  * translation and analysis happen once on the host, and the result is streamed back here.
  * Runs unchanged on Android and in the browser thanks to Ktor's multiplatform WebSocket client.
  */
-class RemoteBackend(
-    parentScope: CoroutineScope,
-    private val httpClient: HttpClient,
-    address: String,
-    private val deviceName: String,
-) : TranscriptBackend {
+class RemoteBackend(parentScope: CoroutineScope, private val httpClient: HttpClient, address: String, private val deviceName: String) :
+    TranscriptBackend {
 
     private val url = SessionCodec.toWebSocketUrl(address)
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))

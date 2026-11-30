@@ -103,7 +103,8 @@ class GeminiEngine(
                 status == HttpStatusCode.OK -> return extractText(text)
                 status == HttpStatusCode.TooManyRequests && attempt < MAX_ATTEMPTS - 1 -> delay(RETRY_DELAY)
                 status == HttpStatusCode.TooManyRequests -> throw EngineException.RateLimited()
-                status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden ||
+                status == HttpStatusCode.Unauthorized ||
+                    status == HttpStatusCode.Forbidden ||
                     (status == HttpStatusCode.BadRequest && "API_KEY" in text) -> throw EngineException.InvalidApiKey()
                 else -> throw EngineException.Network("HTTP ${status.value}: ${text.take(160)}")
             }
@@ -146,5 +147,4 @@ class GeminiEngine(
     }
 }
 
-internal fun String.stripCodeFences(): String =
-    trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+internal fun String.stripCodeFences(): String = trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()

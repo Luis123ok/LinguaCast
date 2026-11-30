@@ -1,5 +1,11 @@
 # LinguaCast 🎙️ → 🌎
 
+[![CI](https://github.com/Luis123ok/LinguaCast/actions/workflows/ci.yml/badge.svg)](https://github.com/Luis123ok/LinguaCast/actions/workflows/ci.yml)
+[![Release](https://github.com/Luis123ok/LinguaCast/actions/workflows/release.yml/badge.svg)](https://github.com/Luis123ok/LinguaCast/releases)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Desktop%20%7C%20Web-3D5AFE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **Real-time Spanish ↔ English voice translation with live AI analysis, on Android, Desktop and Web — built with Kotlin Multiplatform and Compose Multiplatform.**
 
 LinguaCast listens while people talk, shows live captions with their translation, detects which language each person is speaking, and keeps a running **summary, key ideas and tone** of the conversation. A laptop can **host live captions** for a classroom or a meeting: phones and browser tabs in the same room join over Wi-Fi, speak into their own device, and everybody sees the same translated subtitles.
@@ -95,7 +101,20 @@ composeApp/src
 
 ---
 
-## 🚀 Installation
+## ⬇️ Quick download (no build needed)
+
+Every version tag builds ready-to-use binaries on GitHub Actions and attaches them to the
+[**Releases page**](https://github.com/Luis123ok/LinguaCast/releases):
+
+| Platform | File | How to install |
+|---|---|---|
+| Android | `LinguaCast-android.apk` | Open it on the phone → allow "Install unknown apps" for your browser/file manager → Install. |
+| Windows | `LinguaCast-1.0.0.msi` | Double-click and follow the installer. |
+| macOS | `LinguaCast-1.0.0.dmg` | Open and drag LinguaCast to Applications (right-click → Open the first time). |
+| Linux | `linguacast_1.0.0-1_amd64.deb` | `sudo apt install ./linguacast_1.0.0-1_amd64.deb` |
+| Web | `LinguaCast-web.zip` | Serve the folder with any static server, e.g. `npx serve`, then open it in Chrome. |
+
+## 🚀 Installation from source
 
 ### Requirements
 
@@ -159,13 +178,22 @@ The first build downloads dependencies and can take a few minutes.
 
 > **Windows tip:** the first time you host, Windows Firewall asks whether Java can accept connections — allow it on **private networks**, otherwise phones can't connect.
 
-### Run the tests
+### Run the tests and the style check
 
 ```bash
 ./gradlew :composeApp:desktopTest
+ktlint "composeApp/src/**/*.kt"      # optional: https://pinterest.github.io/ktlint/
 ```
 
 The tests cover the session protocol (round-trip and address parsing) and the processing pipeline (translation, analysis and merging of queued sentences) using a fake AI engine.
+
+## 🤖 Continuous integration and delivery
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | every push / pull request | ktlint (Kotlin Coding Conventions, see [`.editorconfig`](.editorconfig)), unit tests, and builds for **Android (APK)**, **Desktop (.deb)** and **Web (Wasm)**. Builds are downloadable as workflow artifacts. |
+| [`release.yml`](.github/workflows/release.yml) | tag `v*` | Builds installers on Linux, Windows and macOS runners plus the APK and the Web bundle, and publishes a GitHub Release. |
+| [`pages.yml`](.github/workflows/pages.yml) | push to `main` | Deploys the Web app to GitHub Pages (public repositories). |
 
 ---
 
