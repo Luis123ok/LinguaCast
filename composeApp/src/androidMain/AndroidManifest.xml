@@ -11,12 +11,10 @@
         </intent>
     </queries>
 
-    <!-- usesCleartextTraffic: live sessions use ws:// on the local Wi-Fi network -->
     <application
         android:allowBackup="true"
         android:label="LinguaCast"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
             android:name=".MainActivity"

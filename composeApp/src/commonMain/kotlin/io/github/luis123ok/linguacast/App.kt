@@ -16,7 +16,6 @@ import io.github.luis123ok.linguacast.session.HostBackend
 import io.github.luis123ok.linguacast.session.ProcessingBackend
 import io.github.luis123ok.linguacast.session.RelayConfig
 import io.github.luis123ok.linguacast.session.RelayLiveHost
-import io.github.luis123ok.linguacast.session.RemoteBackend
 import io.github.luis123ok.linguacast.session.RoomCode
 import io.github.luis123ok.linguacast.session.RoomRemoteBackend
 import io.github.luis123ok.linguacast.settings.AppSettings
@@ -35,7 +34,7 @@ private sealed interface Screen {
     data object Home : Screen
     data object Settings : Screen
     data object Conversation : Screen
-    data class Live(val mode: LiveMode, val hostAddress: String = "", val roomCode: String = "") : Screen
+    data class Live(val mode: LiveMode, val roomCode: String = "") : Screen
 }
 
 /**
@@ -52,7 +51,6 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
             // A short random suffix tells apart several phones or browsers in the same meeting.
             defaultDeviceName = "$platformName ${Random.nextInt(100, 1000)}",
             defaultApiKey = services.defaultApiKey ?: BuildSecrets.GEMINI_API_KEY.ifBlank { null },
-            defaultHostAddress = services.defaultHostAddress,
         )
     }
     val preferences by settings.preferences.collectAsState()
@@ -80,17 +78,10 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                 platformName = platformName,
                 hasApiKey = preferences.apiKey.isNotBlank(),
                 meetingsAvailable = RelayConfig.isConfigured,
-                canHostLocally = services.liveHostFactory != null,
-                lastHostAddress = preferences.lastHostAddress,
                 onStartMeeting = { screen = Screen.Live(LiveMode.MEETING_HOST, roomCode = RoomCode.generate()) },
                 onJoinMeeting = { code -> screen = Screen.Live(LiveMode.MEETING_JOIN, roomCode = code) },
                 onSolo = { screen = Screen.Live(LiveMode.SOLO) },
                 onConversation = { screen = Screen.Conversation },
-                onHostLocally = { screen = Screen.Live(LiveMode.HOST) },
-                onJoinLocally = { address ->
-                    settings.update { it.copy(lastHostAddress = address) }
-                    screen = Screen.Live(LiveMode.JOIN, address)
-                },
                 onDemo = { screen = Screen.Live(LiveMode.DEMO) },
                 onSettings = { screen = Screen.Settings },
             )
@@ -120,13 +111,6 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                     val backend = when (current.mode) {
                         LiveMode.SOLO -> ProcessingBackend(scope, gemini, languagePair, analysisLanguage)
                         LiveMode.DEMO -> ProcessingBackend(scope, DemoEngine(), analysisLanguage = analysisLanguage)
-                        LiveMode.JOIN -> RemoteBackend(scope, httpClient, current.hostAddress, settings.current.deviceName)
-                        LiveMode.HOST -> HostBackend(
-                            parentScope = scope,
-                            processing = ProcessingBackend(scope, gemini, languagePair, analysisLanguage),
-                            host = requireNotNull(services.liveHostFactory) { "Hosting is not supported here" }(scope),
-                            hostName = settings.current.deviceName,
-                        )
                         LiveMode.MEETING_HOST -> HostBackend(
                             parentScope = scope,
                             processing = ProcessingBackend(scope, gemini, languagePair, analysisLanguage),

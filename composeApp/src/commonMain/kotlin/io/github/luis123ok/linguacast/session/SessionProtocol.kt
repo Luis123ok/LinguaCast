@@ -40,9 +40,6 @@ sealed interface SessionMessage {
 }
 
 object SessionCodec {
-    const val DEFAULT_PORT = 8765
-    const val PATH = "/live"
-
     private val json = Json {
         ignoreUnknownKeys = true
         classDiscriminator = "type"
@@ -53,14 +50,4 @@ object SessionCodec {
     fun decode(text: String): SessionMessage? = runCatching {
         json.decodeFromString(SessionMessage.serializer(), text)
     }.getOrNull()
-
-    /** Accepts "192.168.1.5", "192.168.1.5:8765" or a full "ws://…" URL. */
-    fun toWebSocketUrl(address: String): String {
-        val trimmed = address.trim().removeSuffix("/")
-        if (trimmed.startsWith("ws://") || trimmed.startsWith("wss://")) {
-            return if (trimmed.endsWith(PATH)) trimmed else trimmed + PATH
-        }
-        val withPort = if (':' in trimmed) trimmed else "$trimmed:$DEFAULT_PORT"
-        return "ws://$withPort$PATH"
-    }
 }

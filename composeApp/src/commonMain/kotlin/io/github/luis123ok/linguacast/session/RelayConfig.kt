@@ -8,8 +8,8 @@ package io.github.luis123ok.linguacast.session
  * a free one at https://supabase.com and paste its values here (Project Settings → API).
  */
 object RelayConfig {
-    const val SUPABASE_URL: String = ""
-    const val SUPABASE_PUBLISHABLE_KEY: String = ""
+    const val SUPABASE_URL: String = "https://lpesrtirfakawptzbybz.supabase.co"
+    const val SUPABASE_PUBLISHABLE_KEY: String = "sb_publishable__GMBmDVaNV5PdnMK--XvyA_rV0xZEQ3"
 
     /** Public address of the Web app, used to build links people can open to join a meeting. */
     const val WEB_APP_URL: String = "https://luis123ok.github.io/LinguaCast/"

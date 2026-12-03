@@ -31,12 +31,4 @@ class SessionCodecTest {
     fun invalidJsonIsIgnored() {
         assertNull(SessionCodec.decode("not json"))
     }
-
-    @Test
-    fun addressesAreNormalizedToWebSocketUrls() {
-        assertEquals("ws://192.168.1.5:8765/live", SessionCodec.toWebSocketUrl("192.168.1.5"))
-        assertEquals("ws://192.168.1.5:9000/live", SessionCodec.toWebSocketUrl(" 192.168.1.5:9000 "))
-        assertEquals("ws://host:8765/live", SessionCodec.toWebSocketUrl("ws://host:8765"))
-        assertEquals("ws://host:8765/live", SessionCodec.toWebSocketUrl("ws://host:8765/live"))
-    }
 }

@@ -57,7 +57,6 @@ class HostBackend(
                     title = if (host.roomCode != null) "You are hosting this meeting" else "Hosting live captions",
                     detail = problem ?: devices,
                     connected = problem == null,
-                    addresses = host.addresses,
                     roomCode = host.roomCode?.let(RoomCode::format),
                     shareLink = host.shareLink,
                 )

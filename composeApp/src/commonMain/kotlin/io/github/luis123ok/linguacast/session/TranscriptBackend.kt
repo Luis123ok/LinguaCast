@@ -26,7 +26,6 @@ data class ConnectionInfo(
     val title: String,
     val detail: String,
     val connected: Boolean,
-    val addresses: List<String> = emptyList(),
     /** Online meeting code, e.g. "K7Q-M2X". */
     val roomCode: String? = null,
     /** Link anyone can open to join the online meeting. */

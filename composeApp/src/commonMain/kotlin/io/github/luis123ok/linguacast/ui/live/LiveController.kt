@@ -15,8 +15,6 @@ import kotlinx.coroutines.launch
 enum class LiveMode(val title: String) {
     SOLO("Live Translator"),
     DEMO("Demo"),
-    HOST("Hosting Live Captions"),
-    JOIN("Live Captions"),
     MEETING_HOST("Meeting"),
     MEETING_JOIN("Meeting"),
 }
@@ -40,7 +38,7 @@ class LiveController(
     val languagePair: StateFlow<LanguagePair> = _languagePair.asStateFlow()
 
     /** Joined devices follow the host's languages, and the demo has a fixed script. */
-    val canChoosePair: Boolean get() = mode == LiveMode.SOLO || mode == LiveMode.HOST || mode == LiveMode.MEETING_HOST
+    val canChoosePair: Boolean get() = mode == LiveMode.SOLO || mode == LiveMode.MEETING_HOST
 
     private val _spokenLanguage = MutableStateFlow(if (speech.supportsAutoLanguage) null else initialPair.first)
 

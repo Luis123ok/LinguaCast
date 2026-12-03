@@ -8,12 +8,12 @@
 
 **Real-time voice translation between 10 languages (Spanish, English, Russian, Chinese, Hindi, Arabic, French, Portuguese, German and Japanese), with live AI analysis, on Android, Desktop and Web — built with Kotlin Multiplatform and Compose Multiplatform.**
 
-LinguaCast listens while people talk, shows live captions with their translation, detects which language each person is speaking, and keeps a running **summary, key ideas and tone** of the conversation. A laptop can **host live captions** for a classroom or a meeting: phones and browser tabs in the same room join over Wi-Fi, speak into their own device, and everybody sees the same translated subtitles.
+LinguaCast listens while people talk, shows live captions with their translation, detects which language each person is speaking, and keeps a running **summary, key ideas and tone** of the conversation. Anyone can **start a meeting** and share a code or a link: phones and browsers on any network join, speak into their own device, and everybody sees the same translated subtitles.
 
 ### ▶️ Try it online: **[luis123ok.github.io/LinguaCast](https://luis123ok.github.io/LinguaCast/)**
 
 Open it in Chrome or Edge → **Try the Demo** → tap the microphone. No installation and no API key needed.
-(The online version supports Demo, Live Translator and Face-to-Face. To *join* a Desktop host, run the Web app locally — browsers block `ws://` connections from an `https://` page.)
+(The online version supports every feature: Demo, Live Translator, Face-to-Face and online meetings.)
 
 > Built for the Kotlin Multiplatform Contest 2026 by Luis Guillermo Huarcaya Tito (Systems Engineering student, Universidad Nacional de Cañete, Peru).
 
@@ -29,7 +29,6 @@ Open it in Chrome or Edge → **Try the Demo** → tap the microphone. No instal
 | **Face-to-Face mode** | The screen is split in two halves for two people at a table, each with their own mic and language (each person picks their language). On Android the top half is rotated so the other person can read it. |
 | **Online meetings** | Like a video call, but for languages: **Start a meeting** on any device and share the code (`K7Q-M2X`) or the link `…/LinguaCast/?room=K7QM2X`. Anyone, on any network, joins from the Android app or just by opening the link in a browser. The host translates everyone's speech once and all participants see the same captions. No IP addresses. |
 | **Language recognition panel** | Shows the language detected in the last sentence, the language it is being translated into, and how many sentences were heard in each language. |
-| **Host Live Captions (Desktop, same Wi-Fi)** | The laptop runs a small WebSocket server. Phones (Android app) and browsers (Web app) join with the address shown on screen, and their speech is translated once and broadcast to everyone. |
 | **Presentation mode** | Huge captions for a projector or a TV. |
 | **Demo mode** | A scripted conversation that shows every feature **without an API key or a microphone**. |
 | **Free-tier friendly** | A rate limiter and a queue that merges pending sentences keep the app inside the Gemini API free tier. |
@@ -39,7 +38,7 @@ Open it in Chrome or Edge → **Try the Demo** → tap the microphone. No instal
 | Platform | Speech input | Status |
 |---|---|---|
 | **Android** (8.0+) | Android `SpeechRecognizer` (partial results while you speak) | ✅ |
-| **Desktop** (Windows / Linux / macOS) | Microphone via `javax.sound` + voice-activity detection → audio transcribed by Gemini | ✅ Can host sessions |
+| **Desktop** (Windows / Linux / macOS) | Microphone via `javax.sound` + voice-activity detection → audio transcribed by Gemini | ✅ |
 | **Web** (Kotlin/Wasm, Chrome or Edge) | Browser Web Speech API via Kotlin/Wasm JS interop | ✅ |
 
 ## 🧱 Architecture
@@ -50,23 +49,23 @@ flowchart LR
         A["Android<br/>SpeechRecognizer"]
         D["Desktop<br/>javax.sound + VAD"]
         W["Web<br/>Web Speech API"]
-        H["Desktop<br/>Ktor WebSocket server"]
     end
+    H[("Supabase Realtime<br/>meeting room (cloud)")]
     subgraph common["commonMain (shared by all platforms)"]
         S["SpeechInput interface"]
         C["LiveController /<br/>ConversationController"]
         B{"TranscriptBackend"}
         P["ProcessingBackend<br/>queue + merge + analysis"]
         HB["HostBackend"]
-        R["RemoteBackend<br/>Ktor WebSocket client"]
+        R["RoomRemoteBackend<br/>(participant)"]
         G["GeminiEngine<br/>Ktor + kotlinx.serialization"]
         UI["Compose Multiplatform UI"]
     end
     A & D & W --> S --> C --> B
     B --> P --> G
     B --> HB --> P
-    HB <--> H
-    B --> R <-->|"ws://host:8765/live"| H
+    HB <-->|"RelayChannel (wss)"| H
+    B --> R <-->|"RelayChannel (wss)"| H
     C --> UI
 ```
 
@@ -79,7 +78,7 @@ flowchart LR
 | Source set | Share of Kotlin lines (approx.) | Contents |
 |---|---|---|
 | `commonMain` | ~80 % | UI, AI engine, demo, backends, protocol, settings |
-| `desktopMain` | ~10 % | microphone + VAD, Ktor server, `main()` |
+| `desktopMain` | ~10 % | microphone + voice-activity detection, `main()` |
 | `androidMain` | ~6 % | `SpeechRecognizer`, `MainActivity` |
 | `wasmJsMain` | ~4 % | Web Speech API interop, `main()` |
 
@@ -87,7 +86,7 @@ Run `find composeApp/src -name '*.kt' | xargs wc -l` to check the numbers.
 
 ### Libraries
 
-Kotlin 2.1 · Compose Multiplatform 1.8 · Ktor 3 (client on all platforms, server on Desktop) · kotlinx.coroutines · kotlinx.serialization · multiplatform-settings · Gemini API (REST, `gemini-flash-lite-latest` by default).
+Kotlin 2.1 · Compose Multiplatform 1.8 · Ktor 3 (HTTP + WebSockets on every platform) · kotlinx.coroutines · kotlinx.serialization · multiplatform-settings · Gemini API (REST, `gemini-flash-lite-latest` by default).
 
 ```
 composeApp/src
@@ -102,7 +101,7 @@ composeApp/src
 │   └── ui/                     ← home, live, conversation, settings, components, theme
 ├── commonTest/                 ← unit tests for the shared logic
 ├── androidMain/                ← MainActivity, AndroidSpeechInput
-├── desktopMain/                ← main(), DesktopSpeechInput, KtorLiveHost
+├── desktopMain/                ← main(), DesktopSpeechInput
 └── wasmJsMain/                 ← main(), WebSpeechInput, index.html
 ```
 
@@ -194,16 +193,6 @@ Meetings travel through a [Supabase Realtime](https://supabase.com/docs/guides/r
 protocol directly from shared Kotlin code (`RelayChannel.kt`). To use your own free Supabase project, put its URL and
 publishable key in [`RelayConfig.kt`](composeApp/src/commonMain/kotlin/io/github/luis123ok/linguacast/session/RelayConfig.kt).
 
-### E. Live Captions on the same Wi-Fi, without internet relay (needs API key on the Desktop only)
-1. Put the computer and the phone on the **same Wi-Fi**.
-2. **Desktop** → **Host Live Captions**. The banner shows an address like `192.168.1.5:8765`.
-3. **Android** → *Join Live Captions* → type that address → **Join**.
-   **Web**: run the Web app on the same computer, or on any computer on the network, and join with the same address (`localhost` works on the host computer itself).
-4. Speak on the phone: the words appear on the laptop and in every connected device, translated once by the host. Speak on the laptop too — everyone sees it.
-5. Turn on **presentation mode** on the laptop and put it on a projector: instant bilingual subtitles for a class.
-
-> **Windows tip:** the first time you host, Windows Firewall asks whether Java can accept connections — allow it on **private networks**, otherwise phones can't connect.
-
 ### Run the tests and the style check
 
 ```bash
@@ -232,14 +221,14 @@ The tests cover the session protocol (round-trip and address parsing) and the pr
 | "Gemini rejected the API key" | Copy the key again from AI Studio. If the model was retired, set the model in Settings to one listed at <https://ai.google.dev/gemini-api/docs/models>. |
 | Web: "This browser has no speech recognition" | Use Chrome or Edge. |
 | Android: speech recognizer error | Make sure the Google app is installed and updated, and that the microphone permission is granted. |
-| Phone can't join | Same Wi-Fi? Firewall allowed? Try the other address shown in the banner. |
+| Can't join a meeting | Check the code, and that the host still has the meeting open. Both devices need internet. |
 | Desktop: nothing is transcribed | Check the system's default microphone and speak a bit louder; the voice detector ignores clips shorter than 0.6 s. |
 
 ## 🔒 Privacy
 
 - Audio or text is sent only to the Gemini API, and only while the microphone is on.
 - Your API key stays in local storage on your device (SharedPreferences / Java Preferences / browser localStorage).
-- Live sessions stay inside your local network (plain `ws://`), with no external server.
+- Meetings use an encrypted (`wss://`) Supabase Realtime channel; captions are relayed, never stored.
 
 ## 📄 License
 

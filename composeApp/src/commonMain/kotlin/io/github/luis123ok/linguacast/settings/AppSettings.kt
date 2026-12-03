@@ -13,7 +13,6 @@ data class UserPreferences(
     val model: String,
     val deviceName: String,
     val analysisLanguage: AnalysisLanguage,
-    val lastHostAddress: String,
     val languagePair: LanguagePair,
 )
 
@@ -21,7 +20,7 @@ data class UserPreferences(
  * Persistent preferences, backed by multiplatform-settings:
  * SharedPreferences on Android, java.util.prefs on Desktop and localStorage on Web.
  */
-class AppSettings(private val settings: Settings, defaultDeviceName: String, defaultApiKey: String?, defaultHostAddress: String) {
+class AppSettings(private val settings: Settings, defaultDeviceName: String, defaultApiKey: String?) {
     private val _preferences = MutableStateFlow(
         UserPreferences(
             apiKey = settings.getString(KEY_API, "").ifBlank { defaultApiKey.orEmpty() },
@@ -30,7 +29,6 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
             analysisLanguage = AnalysisLanguage.entries.firstOrNull {
                 it.name == settings.getString(KEY_ANALYSIS_LANGUAGE, AnalysisLanguage.ENGLISH.name)
             } ?: AnalysisLanguage.ENGLISH,
-            lastHostAddress = settings.getString(KEY_HOST, defaultHostAddress),
             languagePair = LanguagePair.decode(settings.getString(KEY_PAIR, "")) ?: LanguagePair.DEFAULT,
         ),
     )
@@ -49,7 +47,6 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         settings.putString(KEY_MODEL, updated.model.trim().ifBlank { GeminiEngine.DEFAULT_MODEL })
         settings.putString(KEY_DEVICE, updated.deviceName.trim())
         settings.putString(KEY_ANALYSIS_LANGUAGE, updated.analysisLanguage.name)
-        settings.putString(KEY_HOST, updated.lastHostAddress.trim())
         settings.putString(KEY_PAIR, updated.languagePair.encode())
         _preferences.value = updated
     }
@@ -59,7 +56,6 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         const val KEY_MODEL = "gemini_model"
         const val KEY_DEVICE = "device_name"
         const val KEY_ANALYSIS_LANGUAGE = "analysis_language"
-        const val KEY_HOST = "last_host_address"
         const val KEY_PAIR = "language_pair"
     }
 }

@@ -207,15 +207,6 @@ private fun ConnectionBanner(info: ConnectionInfo) {
                 info.shareLink?.let { link ->
                     SelectionContainer { Text(link, style = MaterialTheme.typography.bodySmall) }
                 }
-                if (info.addresses.isNotEmpty()) {
-                    SelectionContainer {
-                        Text(
-                            "Join from another device: " + info.addresses.joinToString("  ·  "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
             }
             info.shareLink?.let { link ->
                 FilledTonalButton(onClick = {
@@ -232,8 +223,6 @@ private fun ConnectionBanner(info: ConnectionInfo) {
 
 private fun emptyHint(controller: LiveController): String = when (controller.mode) {
     LiveMode.DEMO -> "Tap the microphone to play a scripted Spanish – English conversation."
-    LiveMode.HOST -> "Waiting for speech… Other devices can join with the address above."
-    LiveMode.JOIN -> "Captions from the session will appear here. Tap the mic to speak too."
     LiveMode.MEETING_HOST -> "Share the meeting code or link above. Everyone's speech is translated here and sent to all."
     LiveMode.MEETING_JOIN -> "Captions from the meeting will appear here. Tap the mic to speak too."
     LiveMode.SOLO -> "Choose your languages, tap the microphone and start speaking."

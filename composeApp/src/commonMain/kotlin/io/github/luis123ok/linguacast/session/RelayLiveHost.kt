@@ -29,7 +29,6 @@ class RelayLiveHost(parentScope: CoroutineScope, httpClient: HttpClient, code: S
 
     override val roomCode: String = RoomCode.normalize(code)
     override val shareLink: String = RelayConfig.shareLink(roomCode)
-    override val addresses: List<String> = emptyList()
     override val problem: StateFlow<String?> = channel.problem
     override val broadcastIntervalMs: Long = 400L
 

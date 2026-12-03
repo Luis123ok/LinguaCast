@@ -21,7 +21,6 @@ class MainActivity : ComponentActivity() {
             speechInputFactory = {
                 AndroidSpeechInput(applicationContext) { micPermission.launch(Manifest.permission.RECORD_AUDIO) }
             },
-            liveHostFactory = null, // phones join a Desktop host
         )
 
         setContent {

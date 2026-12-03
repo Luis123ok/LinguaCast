@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Key
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoCall
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,14 +50,10 @@ fun HomeScreen(
     platformName: String,
     hasApiKey: Boolean,
     meetingsAvailable: Boolean,
-    canHostLocally: Boolean,
-    lastHostAddress: String,
     onStartMeeting: () -> Unit,
     onJoinMeeting: (code: String) -> Unit,
     onSolo: () -> Unit,
     onConversation: () -> Unit,
-    onHostLocally: () -> Unit,
-    onJoinLocally: (address: String) -> Unit,
     onDemo: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -105,8 +99,6 @@ fun HomeScreen(
                     onConversation,
                 )
                 ModeCard(Icons.Filled.PlayCircle, "Try the Demo", "A scripted conversation — no API key or microphone needed.", onDemo)
-
-                LocalNetworkCard(canHostLocally, lastHostAddress, onHostLocally, onJoinLocally)
             }
         }
     }
@@ -173,36 +165,6 @@ private fun MeetingCard(available: Boolean, hasApiKey: Boolean, onStart: () -> U
                     modifier = Modifier.weight(1f),
                 )
                 Button(onClick = { parsed?.let(onJoin) }, enabled = parsed != null) { Text("Join") }
-            }
-        }
-    }
-}
-
-/** Advanced: the original same-Wi-Fi mode (Desktop hosts a WebSocket server, no internet relay). */
-@Composable
-private fun LocalNetworkCard(canHost: Boolean, lastHostAddress: String, onHost: () -> Unit, onJoin: (String) -> Unit) {
-    var address by remember { mutableStateOf(lastHostAddress) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Filled.Wifi, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("Same Wi-Fi, no internet (advanced)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            }
-            if (canHost) {
-                OutlinedButton(onClick = onHost) {
-                    Icon(Icons.Filled.Cast, contentDescription = null)
-                    Text("  Host on this computer")
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = address,
-                    onValueChange = { address = it },
-                    label = { Text("Desktop host address") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedButton(onClick = { onJoin(address) }, enabled = address.isNotBlank()) { Text("Join") }
             }
         }
     }
