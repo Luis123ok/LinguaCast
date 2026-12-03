@@ -1,8 +1,11 @@
 package io.github.luis123ok.linguacast.session
 
+import io.github.luis123ok.linguacast.ai.TranslationEngine
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.model.TranscriptState
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -20,8 +23,14 @@ import kotlinx.coroutines.launch
  * meeting host, which translates it once; the shared captions come back through the same room.
  * No Gemini key is needed on participant devices.
  */
-class RoomRemoteBackend(parentScope: CoroutineScope, httpClient: HttpClient, code: String, private val deviceName: String) :
-    TranscriptBackend {
+class RoomRemoteBackend(
+    parentScope: CoroutineScope,
+    httpClient: HttpClient,
+    code: String,
+    private val deviceName: String,
+    /** Optional: lets devices that record raw audio (Desktop) transcribe locally and send text. */
+    private val transcriber: TranslationEngine? = null,
+) : TranscriptBackend {
 
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
     private val roomCode = RoomCode.normalize(code)
@@ -113,7 +122,20 @@ class RoomRemoteBackend(parentScope: CoroutineScope, httpClient: HttpClient, cod
     }
 
     override fun onAudio(speaker: String, wav: ByteArray) {
-        _state.update { it.copy(error = "Audio input can't be sent to a meeting host. Use text speech recognition.") }
+        val engine = transcriber ?: run {
+            _state.update { it.copy(error = "Add a Gemini API key in Settings to speak from this device in a meeting.") }
+            return
+        }
+        scope.launch {
+            try {
+                val result = engine.transcribeAndTranslate(wav, LanguagePair.DEFAULT, emptyList())
+                onUtterance(speaker, result.transcript, result.language)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.userMessage()) }
+            }
+        }
     }
 
     override fun clear() {

@@ -2,6 +2,7 @@ package io.github.luis123ok.linguacast.speech
 
 import io.github.luis123ok.linguacast.model.Language
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Something the speech source reports while listening. */
@@ -20,8 +21,8 @@ sealed interface SpeechEvent {
 
 /**
  * The only piece that really differs per platform:
- * - Android → `android.speech.SpeechRecognizer`
- * - Desktop → microphone via `javax.sound` + voice-activity detection, transcribed by Gemini
+ * - Android → `android.speech.SpeechRecognizer`, or raw audio + [VoiceActivityDetector] in "Auto" mode
+ * - Desktop → microphone via `javax.sound` + [VoiceActivityDetector], transcribed by Gemini
  * - Web → the browser's Web Speech API
  */
 interface SpeechInput {
@@ -34,6 +35,9 @@ interface SpeechInput {
     val isListening: StateFlow<Boolean>
     val events: Flow<SpeechEvent>
 
+    /** Microphone loudness from 0 to 1 while listening (0 when the engine can't report it). */
+    val level: StateFlow<Float> get() = SilentLevel
+
     /** Starts listening. [language] = null means "auto-detect" when [supportsAutoLanguage]. */
     fun start(language: Language?)
 
@@ -42,3 +46,5 @@ interface SpeechInput {
     /** Releases native resources. */
     fun release() = stop()
 }
+
+private val SilentLevel: StateFlow<Float> = MutableStateFlow(0f)

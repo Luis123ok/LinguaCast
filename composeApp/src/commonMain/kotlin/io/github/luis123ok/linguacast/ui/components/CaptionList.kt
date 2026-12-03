@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,9 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +35,13 @@ import io.github.luis123ok.linguacast.model.TranscriptState
 
 /** Scrolling list of captions: original speech (small) + translation (big), like live subtitles. */
 @Composable
-fun CaptionList(state: TranscriptState, presentation: Boolean, emptyHint: String, modifier: Modifier = Modifier) {
+fun CaptionList(
+    state: TranscriptState,
+    presentation: Boolean,
+    emptyHint: String,
+    modifier: Modifier = Modifier,
+    onSpeak: ((Segment) -> Unit)? = null,
+) {
     val listState = rememberLazyListState()
     val itemCount = state.segments.size + state.partials.size
 
@@ -51,7 +62,7 @@ fun CaptionList(state: TranscriptState, presentation: Boolean, emptyHint: String
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(state.segments, key = { it.id }) { segment ->
-            CaptionCard(segment, presentation)
+            CaptionCard(segment, presentation, onSpeak)
         }
         items(state.partials.entries.toList(), key = { "partial-${it.key}" }) { (speaker, text) ->
             PartialCaption(speaker, text, presentation)
@@ -60,7 +71,7 @@ fun CaptionList(state: TranscriptState, presentation: Boolean, emptyHint: String
 }
 
 @Composable
-private fun CaptionCard(segment: Segment, presentation: Boolean) {
+private fun CaptionCard(segment: Segment, presentation: Boolean, onSpeak: ((Segment) -> Unit)?) {
     val originalSize: TextUnit = if (presentation) 22.sp else 15.sp
     val translationSize: TextUnit = if (presentation) 38.sp else 21.sp
 
@@ -69,7 +80,11 @@ private fun CaptionCard(segment: Segment, presentation: Boolean) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
                     segment.speaker,
                     style = MaterialTheme.typography.labelLarge,
@@ -78,6 +93,12 @@ private fun CaptionCard(segment: Segment, presentation: Boolean) {
                 segment.language?.let { source ->
                     val arrow = segment.target?.let { " › ${it.badge}" }.orEmpty()
                     Text(source.badge + arrow, style = MaterialTheme.typography.labelLarge)
+                }
+                Spacer(Modifier.weight(1f))
+                if (onSpeak != null && segment.translation != null) {
+                    IconButton(onClick = { onSpeak(segment) }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Read translation aloud")
+                    }
                 }
             }
             Text(segment.original, fontSize = originalSize, color = MaterialTheme.colorScheme.onSurfaceVariant)

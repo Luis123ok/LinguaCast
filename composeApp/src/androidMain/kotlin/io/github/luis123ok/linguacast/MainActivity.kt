@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import io.github.luis123ok.linguacast.speech.AndroidSpeechInput
+import io.github.luis123ok.linguacast.speech.AndroidTextToSpeaker
 
 class MainActivity : ComponentActivity() {
 
@@ -18,9 +19,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val services = PlatformServices(
-            speechInputFactory = {
-                AndroidSpeechInput(applicationContext) { micPermission.launch(Manifest.permission.RECORD_AUDIO) }
+            speechInputFactory = { scope ->
+                AndroidSpeechInput(applicationContext, scope) { micPermission.launch(Manifest.permission.RECORD_AUDIO) }
             },
+            textToSpeakerFactory = { AndroidTextToSpeaker(applicationContext) },
         )
 
         setContent {

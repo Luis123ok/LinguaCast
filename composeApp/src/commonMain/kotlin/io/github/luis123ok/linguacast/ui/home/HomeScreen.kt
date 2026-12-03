@@ -1,5 +1,6 @@
 package io.github.luis123ok.linguacast.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.luis123ok.linguacast.resources.Res
+import io.github.luis123ok.linguacast.resources.app_icon
 import io.github.luis123ok.linguacast.session.RoomCode
+import org.jetbrains.compose.resources.painterResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,15 +76,20 @@ fun HomeScreen(
                 Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    "Real-time voice translation between 10 languages, with live AI analysis.",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    "Running on $platformName · built with Kotlin Multiplatform",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(72.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "Real-time voice translation between 10 languages, with live AI analysis.",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            "Running on $platformName · built with Kotlin Multiplatform",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                }
 
                 if (!hasApiKey) ApiKeyCard(onSettings)
 

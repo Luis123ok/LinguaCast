@@ -57,16 +57,10 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
     val gemini = remember {
         GeminiEngine(httpClient, apiKey = { settings.current.apiKey }, model = { settings.current.model })
     }
-    // A shared meeting link opens the meeting; otherwise, with an API key configured, open straight into the translator.
+    // A shared meeting link opens the meeting directly; otherwise the app starts on the home screen.
     var screen by remember {
         val initialRoom = services.initialRoomCode?.let(RoomCode::parse)
-        mutableStateOf(
-            when {
-                initialRoom != null -> Screen.Live(LiveMode.MEETING_JOIN, roomCode = initialRoom)
-                settings.current.apiKey.isNotBlank() -> Screen.Live(LiveMode.SOLO)
-                else -> Screen.Home
-            },
-        )
+        mutableStateOf(if (initialRoom != null) Screen.Live(LiveMode.MEETING_JOIN, roomCode = initialRoom) else Screen.Home)
     }
     val goHome = { screen = Screen.Home }
 
@@ -117,7 +111,14 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                             host = RelayLiveHost(scope, httpClient, current.roomCode),
                             hostName = settings.current.deviceName,
                         )
-                        LiveMode.MEETING_JOIN -> RoomRemoteBackend(scope, httpClient, current.roomCode, settings.current.deviceName)
+                        LiveMode.MEETING_JOIN -> RoomRemoteBackend(
+                            parentScope = scope,
+                            httpClient = httpClient,
+                            code = current.roomCode,
+                            deviceName = settings.current.deviceName,
+                            // Desktop records audio: with an API key it transcribes locally and sends text.
+                            transcriber = gemini.takeIf { settings.current.apiKey.isNotBlank() },
+                        )
                     }
                     val speech = if (current.mode == LiveMode.DEMO) DemoSpeechInput(scope) else services.speechInputFactory(scope)
                     LiveController(
@@ -128,6 +129,9 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                         speakerName = { settings.current.deviceName },
                         initialPair = if (current.mode == LiveMode.DEMO) LanguagePair.DEFAULT else settings.current.languagePair,
                         onPairChanged = { pair -> settings.update { it.copy(languagePair = pair) } },
+                        voice = services.textToSpeakerFactory(),
+                        readAloudInitially = settings.current.readAloud,
+                        onReadAloudChanged = { enabled -> settings.update { it.copy(readAloud = enabled) } },
                     )
                 }
                 DisposableEffect(controller) { onDispose { controller.dispose() } }

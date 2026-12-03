@@ -164,6 +164,12 @@ compose.desktop {
             packageVersion = "1.0.0"
             // javax.sound (microphone) lives in the java.desktop module; jdk.unsupported is needed by Ktor.
             modules("java.desktop", "java.net.http", "jdk.unsupported")
+            windows {
+                iconFile.set(project.file("icons/linguacast.ico"))
+                menuGroup = "LinguaCast"
+                shortcut = true
+            }
+            linux { iconFile.set(project.file("icons/linguacast.png")) }
         }
     }
 }

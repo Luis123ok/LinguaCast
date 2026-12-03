@@ -14,6 +14,7 @@ data class UserPreferences(
     val deviceName: String,
     val analysisLanguage: AnalysisLanguage,
     val languagePair: LanguagePair,
+    val readAloud: Boolean,
 )
 
 /**
@@ -30,6 +31,7 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
                 it.name == settings.getString(KEY_ANALYSIS_LANGUAGE, AnalysisLanguage.ENGLISH.name)
             } ?: AnalysisLanguage.ENGLISH,
             languagePair = LanguagePair.decode(settings.getString(KEY_PAIR, "")) ?: LanguagePair.DEFAULT,
+            readAloud = settings.getBoolean(KEY_READ_ALOUD, true),
         ),
     )
     val preferences: StateFlow<UserPreferences> = _preferences.asStateFlow()
@@ -48,6 +50,7 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         settings.putString(KEY_DEVICE, updated.deviceName.trim())
         settings.putString(KEY_ANALYSIS_LANGUAGE, updated.analysisLanguage.name)
         settings.putString(KEY_PAIR, updated.languagePair.encode())
+        settings.putBoolean(KEY_READ_ALOUD, updated.readAloud)
         _preferences.value = updated
     }
 
@@ -57,5 +60,6 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         const val KEY_DEVICE = "device_name"
         const val KEY_ANALYSIS_LANGUAGE = "analysis_language"
         const val KEY_PAIR = "language_pair"
+        const val KEY_READ_ALOUD = "read_aloud"
     }
 }

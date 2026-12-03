@@ -143,8 +143,8 @@ class GeminiEngine(
         private const val MAX_ATTEMPTS = 2
         private val RETRY_DELAY = 8.seconds
 
-        /** ~13 requests per minute: safely inside the free tier of Flash-Lite models. */
-        val DEFAULT_MIN_INTERVAL = 4.5.seconds
+        /** ~15 requests per minute: inside the free tier of Flash-Lite models. */
+        val DEFAULT_MIN_INTERVAL = 4.seconds
     }
 }
 

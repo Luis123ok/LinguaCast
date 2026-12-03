@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LinguaCast launcher icon: two speech bubbles, one with a sound wave and one with translated text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#1DE9B6" android:pathData="M54,52 H74 Q82,52 82,60 V72 Q82,80 74,80 L77,87 L66,80 H54 Q46,80 46,72 V60 Q46,52 54,52 Z" />
+    <path android:fillColor="#1A237E" android:pathData="M54,64.5 H74 V67.5 H54 Z M54,71 H68 V74 H54 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M34,30 H58 Q66,30 66,38 V52 Q66,60 58,60 H42 L32,68 L33,59.6 Q26,58.5 26,52 V38 Q26,30 34,30 Z" />
+    <path android:fillColor="#3949AB" android:pathData="M35.5,42 h3 v6 h-3 Z M40.5,39 h3 v12 h-3 Z M45.5,36 h3 v18 h-3 Z M50.5,39 h3 v12 h-3 Z M55.5,42 h3 v6 h-3 Z" />
+</vector>

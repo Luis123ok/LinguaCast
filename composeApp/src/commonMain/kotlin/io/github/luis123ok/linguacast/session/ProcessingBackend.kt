@@ -164,7 +164,9 @@ class ProcessingBackend(
         val due = linesSinceAnalysis >= LINES_PER_ANALYSIS ||
             (linesSinceAnalysis > 0 && lastAnalysis.elapsedNow() > ANALYSIS_INTERVAL) ||
             _state.value.analysis == null
-        if (!due || analysisJob?.isActive == true) return
+        // Translations come first: refresh the analysis only when no sentence is waiting to be translated.
+        val translationsWaiting = _state.value.segments.any { it.isPending }
+        if (!due || translationsWaiting || analysisJob?.isActive == true) return
 
         linesSinceAnalysis = 0
         lastAnalysis = TimeSource.Monotonic.markNow()
@@ -195,8 +197,8 @@ class ProcessingBackend(
     private fun newId(): String = Random.nextLong().toULong().toString(16)
 
     private companion object {
-        const val LINES_PER_ANALYSIS = 3
-        val ANALYSIS_INTERVAL = 25.seconds
+        const val LINES_PER_ANALYSIS = 4
+        val ANALYSIS_INTERVAL = 40.seconds
     }
 }
 
