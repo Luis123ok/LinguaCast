@@ -1,6 +1,7 @@
 package io.github.luis123ok.linguacast.ui.conversation
 
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.session.TranscriptBackend
 import io.github.luis123ok.linguacast.speech.SpeechEvent
 import io.github.luis123ok.linguacast.speech.SpeechInput
@@ -18,9 +19,17 @@ enum class Side { NEAR, FAR }
  * Face-to-face mode: the screen is split in two halves, one per person.
  * Each person taps their own microphone; the other half shows the translation, facing the other person.
  */
-class ConversationController(scope: CoroutineScope, val backend: TranscriptBackend, val speech: SpeechInput) {
-    private val _languages = MutableStateFlow(mapOf(Side.NEAR to Language.SPANISH, Side.FAR to Language.ENGLISH))
+class ConversationController(
+    scope: CoroutineScope,
+    val speech: SpeechInput,
+    initialPair: LanguagePair = LanguagePair.DEFAULT,
+    createBackend: (languagePair: () -> LanguagePair) -> TranscriptBackend,
+) {
+    private val _languages = MutableStateFlow(mapOf(Side.NEAR to initialPair.first, Side.FAR to initialPair.second))
     val languages: StateFlow<Map<Side, Language>> = _languages.asStateFlow()
+
+    /** Translations always go between the two people's languages. */
+    val backend: TranscriptBackend = createBackend { LanguagePair(languageOf(Side.NEAR), languageOf(Side.FAR)) }
 
     private val _activeSide = MutableStateFlow<Side?>(null)
 
@@ -50,6 +59,17 @@ class ConversationController(scope: CoroutineScope, val backend: TranscriptBacke
     /** Swaps which language each half speaks. */
     fun swapLanguages() {
         _languages.value = mapOf(Side.NEAR to languageOf(Side.FAR), Side.FAR to languageOf(Side.NEAR))
+    }
+
+    /** Changes one person's language. */
+    fun setLanguage(side: Side, language: Language) {
+        val otherSide = if (side == Side.NEAR) Side.FAR else Side.NEAR
+        // Choosing the other person's language swaps both, so the two halves never share one.
+        _languages.value = if (language == languageOf(otherSide)) {
+            mapOf(side to language, otherSide to languageOf(side))
+        } else {
+            _languages.value + (side to language)
+        }
     }
 
     fun languageOf(side: Side): Language = _languages.value.getValue(side)

@@ -75,8 +75,9 @@ private fun CaptionCard(segment: Segment, presentation: Boolean) {
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                segment.language?.let {
-                    Text("${it.badge} › ${it.opposite.badge}", style = MaterialTheme.typography.labelLarge)
+                segment.language?.let { source ->
+                    val arrow = segment.target?.let { " › ${it.badge}" }.orEmpty()
+                    Text(source.badge + arrow, style = MaterialTheme.typography.labelLarge)
                 }
             }
             Text(segment.original, fontSize = originalSize, color = MaterialTheme.colorScheme.onSurfaceVariant)

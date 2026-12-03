@@ -153,6 +153,11 @@ dependencies {
     debugImplementation(compose.uiTooling)
 }
 
+compose.resources {
+    // Noto Sans (bundled) renders Latin and Cyrillic text the same on every platform, including the Web.
+    packageOfResClass = "io.github.luis123ok.linguacast.resources"
+}
+
 compose.desktop {
     application {
         mainClass = "io.github.luis123ok.linguacast.MainKt"

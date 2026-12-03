@@ -6,7 +6,7 @@
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Desktop%20%7C%20Web-3D5AFE)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Real-time Spanish ↔ English voice translation with live AI analysis, on Android, Desktop and Web — built with Kotlin Multiplatform and Compose Multiplatform.**
+**Real-time voice translation between 10 languages (Spanish, English, Russian, Chinese, Hindi, Arabic, French, Portuguese, German and Japanese), with live AI analysis, on Android, Desktop and Web — built with Kotlin Multiplatform and Compose Multiplatform.**
 
 LinguaCast listens while people talk, shows live captions with their translation, detects which language each person is speaking, and keeps a running **summary, key ideas and tone** of the conversation. A laptop can **host live captions** for a classroom or a meeting: phones and browser tabs in the same room join over Wi-Fi, speak into their own device, and everybody sees the same translated subtitles.
 
@@ -23,11 +23,13 @@ Open it in Chrome or Edge → **Try the Demo** → tap the microphone. No instal
 
 | Feature | What it does |
 |---|---|
-| **Live Translator** | Speak in Spanish or English. Words appear as you talk; each sentence is translated into the other language. |
-| **Automatic language detection** | Gemini detects the language of every utterance (shown as `ES → EN` / `EN → ES`). On Desktop it's fully automatic from the audio. |
-| **Live analysis** | Every few sentences the app refreshes a summary, 3–5 key ideas, the sentiment (positive / neutral / negative) and the formality. It can be written in English or Spanish. |
-| **Face-to-Face mode** | The screen is split in two halves for two people at a table, each with their own mic and language. On Android the top half is rotated so the other person can read it. |
-| **Host Live Captions (Desktop)** | The laptop runs a small WebSocket server. Phones (Android app) and browsers (Web app) join with the address shown on screen, and their speech is translated once and broadcast to everyone. |
+| **Live Translator** | Pick any two of the 10 languages (*From* / *To*) and speak. Words appear as you talk; each sentence is translated into the other language. |
+| **Automatic language detection** | Gemini detects the language of every utterance (shown as `ES › EN`, `RU › ES`…). On Desktop it's fully automatic from the audio. |
+| **Live analysis** | Every few sentences the app refreshes a summary, 3–5 key ideas, the sentiment (positive / neutral / negative) and the formality. It can be written in English, Spanish or Russian. |
+| **Face-to-Face mode** | The screen is split in two halves for two people at a table, each with their own mic and language (each person picks their language). On Android the top half is rotated so the other person can read it. |
+| **Online meetings** | Like a video call, but for languages: **Start a meeting** on any device and share the code (`K7Q-M2X`) or the link `…/LinguaCast/?room=K7QM2X`. Anyone, on any network, joins from the Android app or just by opening the link in a browser. The host translates everyone's speech once and all participants see the same captions. No IP addresses. |
+| **Language recognition panel** | Shows the language detected in the last sentence, the language it is being translated into, and how many sentences were heard in each language. |
+| **Host Live Captions (Desktop, same Wi-Fi)** | The laptop runs a small WebSocket server. Phones (Android app) and browsers (Web app) join with the address shown on screen, and their speech is translated once and broadcast to everyone. |
 | **Presentation mode** | Huge captions for a projector or a TV. |
 | **Demo mode** | A scripted conversation that shows every feature **without an API key or a microphone**. |
 | **Free-tier friendly** | A rate limiter and a queue that merges pending sentences keep the app inside the Gemini API free tier. |
@@ -181,7 +183,18 @@ The first build downloads dependencies and can take a few minutes.
 2. Person A taps the bottom mic and speaks Spanish → the top half shows it in English, large.
 3. Person B taps the top mic and answers in English → the bottom half shows it in Spanish.
 
-### D. Live Captions across devices (needs API key on the Desktop only)
+### D. Online meeting (needs an API key on the host device only)
+1. On one device: **Meeting → Start a new meeting**. The banner shows a code like **K7Q-M2X** and a link, with a **Copy link** button.
+2. On other devices, on any network:
+   - **Android app:** *Meeting* → type the code → **Join**.
+   - **Any browser:** open the link (e.g. `https://luis123ok.github.io/LinguaCast/?room=K7QM2X`) — it joins automatically.
+3. Speak on any device: the host translates it and everyone sees the captions and the live analysis.
+
+Meetings travel through a [Supabase Realtime](https://supabase.com/docs/guides/realtime) broadcast channel, using its WebSocket
+protocol directly from shared Kotlin code (`RelayChannel.kt`). To use your own free Supabase project, put its URL and
+publishable key in [`RelayConfig.kt`](composeApp/src/commonMain/kotlin/io/github/luis123ok/linguacast/session/RelayConfig.kt).
+
+### E. Live Captions on the same Wi-Fi, without internet relay (needs API key on the Desktop only)
 1. Put the computer and the phone on the **same Wi-Fi**.
 2. **Desktop** → **Host Live Captions**. The banner shows an address like `192.168.1.5:8765`.
 3. **Android** → *Join Live Captions* → type that address → **Join**.
@@ -231,3 +244,7 @@ The tests cover the session protocol (round-trip and address parsing) and the pr
 ## 📄 License
 
 [MIT](LICENSE) © 2026 Luis Guillermo Huarcaya Tito
+
+The app bundles [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic), Noto Sans Devanagari, Noto Sans Arabic and a
+subset of [Noto Sans CJK](https://github.com/notofonts/noto-cjk) (so every script renders on the Web too), all licensed under the
+SIL Open Font License 1.1 ([Noto Sans](third_party/NotoSans-OFL.txt), [Noto CJK](third_party/NotoSansCJK-OFL.txt)).

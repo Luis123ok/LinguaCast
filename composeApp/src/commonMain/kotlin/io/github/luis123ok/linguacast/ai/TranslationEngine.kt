@@ -2,6 +2,7 @@ package io.github.luis123ok.linguacast.ai
 
 import io.github.luis123ok.linguacast.model.Analysis
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.model.Segment
 
 /** Result of translating one utterance. */
@@ -13,18 +14,22 @@ data class TranslationResult(
 )
 
 /** Output language for the live analysis panel. */
-enum class AnalysisLanguage(val label: String) { ENGLISH("English"), SPANISH("Español") }
+enum class AnalysisLanguage(val label: String, val englishName: String) {
+    ENGLISH("English", "English"),
+    SPANISH("Español", "Spanish"),
+    RUSSIAN("Русский", "Russian"),
+}
 
 /**
  * The AI brain of the app. Every platform uses the same implementation from `commonMain`;
  * only the way speech reaches it differs.
  */
 interface TranslationEngine {
-    /** Detects the language of [text] and translates it to the opposite language (ES ↔ EN). */
-    suspend fun translate(text: String, hint: Language?, context: List<Segment>): TranslationResult
+    /** Detects the language of [text] and translates it into the other language of [pair]. */
+    suspend fun translate(text: String, hint: Language?, pair: LanguagePair, context: List<Segment>): TranslationResult
 
     /** Transcribes a short WAV clip, detects its language and translates it in a single call. */
-    suspend fun transcribeAndTranslate(wav: ByteArray, context: List<Segment>): TranslationResult
+    suspend fun transcribeAndTranslate(wav: ByteArray, pair: LanguagePair, context: List<Segment>): TranslationResult
 
     /** Summarizes the conversation and estimates its tone. */
     suspend fun analyze(segments: List<Segment>, outputLanguage: AnalysisLanguage): Analysis

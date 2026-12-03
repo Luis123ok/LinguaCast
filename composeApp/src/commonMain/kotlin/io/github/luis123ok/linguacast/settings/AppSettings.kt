@@ -3,6 +3,7 @@ package io.github.luis123ok.linguacast.settings
 import com.russhwolf.settings.Settings
 import io.github.luis123ok.linguacast.ai.AnalysisLanguage
 import io.github.luis123ok.linguacast.ai.GeminiEngine
+import io.github.luis123ok.linguacast.model.LanguagePair
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,7 @@ data class UserPreferences(
     val deviceName: String,
     val analysisLanguage: AnalysisLanguage,
     val lastHostAddress: String,
+    val languagePair: LanguagePair,
 )
 
 /**
@@ -29,9 +31,15 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
                 it.name == settings.getString(KEY_ANALYSIS_LANGUAGE, AnalysisLanguage.ENGLISH.name)
             } ?: AnalysisLanguage.ENGLISH,
             lastHostAddress = settings.getString(KEY_HOST, defaultHostAddress),
+            languagePair = LanguagePair.decode(settings.getString(KEY_PAIR, "")) ?: LanguagePair.DEFAULT,
         ),
     )
     val preferences: StateFlow<UserPreferences> = _preferences.asStateFlow()
+
+    init {
+        // Keep the generated device name stable across launches.
+        if (!settings.hasKey(KEY_DEVICE)) settings.putString(KEY_DEVICE, _preferences.value.deviceName)
+    }
 
     val current: UserPreferences get() = _preferences.value
 
@@ -42,6 +50,7 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         settings.putString(KEY_DEVICE, updated.deviceName.trim())
         settings.putString(KEY_ANALYSIS_LANGUAGE, updated.analysisLanguage.name)
         settings.putString(KEY_HOST, updated.lastHostAddress.trim())
+        settings.putString(KEY_PAIR, updated.languagePair.encode())
         _preferences.value = updated
     }
 
@@ -51,5 +60,6 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         const val KEY_DEVICE = "device_name"
         const val KEY_ANALYSIS_LANGUAGE = "analysis_language"
         const val KEY_HOST = "last_host_address"
+        const val KEY_PAIR = "language_pair"
     }
 }

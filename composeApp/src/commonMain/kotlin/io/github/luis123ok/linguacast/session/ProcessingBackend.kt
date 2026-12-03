@@ -4,6 +4,7 @@ import io.github.luis123ok.linguacast.ai.AnalysisLanguage
 import io.github.luis123ok.linguacast.ai.EngineException
 import io.github.luis123ok.linguacast.ai.TranslationEngine
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.model.Segment
 import io.github.luis123ok.linguacast.model.TranscriptState
 import kotlinx.coroutines.CancellationException
@@ -31,6 +32,7 @@ import kotlin.time.TimeSource
 class ProcessingBackend(
     parentScope: CoroutineScope,
     private val engine: TranslationEngine,
+    private val languagePair: () -> LanguagePair = { LanguagePair.DEFAULT },
     private val analysisLanguage: () -> AnalysisLanguage,
 ) : TranscriptBackend {
 
@@ -43,9 +45,18 @@ class ProcessingBackend(
     private sealed interface Work {
         val segmentId: String
         val speaker: String
+        val pair: LanguagePair
 
-        data class Text(override val segmentId: String, override val speaker: String, val text: String, val hint: Language?) : Work
-        class Audio(override val segmentId: String, override val speaker: String, val wav: ByteArray) : Work
+        data class Text(
+            override val segmentId: String,
+            override val speaker: String,
+            override val pair: LanguagePair,
+            val text: String,
+            val hint: Language?,
+        ) : Work
+
+        class Audio(override val segmentId: String, override val speaker: String, override val pair: LanguagePair, val wav: ByteArray) :
+            Work
     }
 
     private val queue = Channel<Work>(Channel.UNLIMITED)
@@ -69,13 +80,13 @@ class ProcessingBackend(
         if (text.isBlank()) return
         val id = newId()
         addPendingSegment(Segment(id = id, speaker = speaker, original = text.trim(), language = languageHint), speaker)
-        queue.trySend(Work.Text(id, speaker, text.trim(), languageHint))
+        queue.trySend(Work.Text(id, speaker, languagePair(), text.trim(), languageHint))
     }
 
     override fun onAudio(speaker: String, wav: ByteArray) {
         val id = newId()
         addPendingSegment(Segment(id = id, speaker = speaker, original = "(transcribing audio…)"), speaker)
-        queue.trySend(Work.Audio(id, speaker, wav))
+        queue.trySend(Work.Audio(id, speaker, languagePair(), wav))
     }
 
     override fun clear() {
@@ -102,8 +113,8 @@ class ProcessingBackend(
             try {
                 val context = _state.value.segments.filter { it.translation != null }
                 val result = when (work) {
-                    is Work.Text -> engine.translate(work.text, work.hint, context)
-                    is Work.Audio -> engine.transcribeAndTranslate(work.wav, context)
+                    is Work.Text -> engine.translate(work.text, work.hint, work.pair, context)
+                    is Work.Audio -> engine.transcribeAndTranslate(work.wav, work.pair, context)
                 }
                 if (result.transcript.isBlank() && result.translation.isBlank()) {
                     removeSegment(work.segmentId) // silence or noise
@@ -115,6 +126,7 @@ class ProcessingBackend(
                             },
                             language = result.language,
                             translation = result.translation,
+                            target = work.pair.targetFor(result.language),
                         )
                     }
                     linesSinceAnalysis++
@@ -135,7 +147,7 @@ class ProcessingBackend(
         var merged: Work.Text = first
         while (true) {
             val next = queue.tryReceive().getOrNull() ?: break
-            if (next is Work.Text && next.speaker == merged.speaker) {
+            if (next is Work.Text && next.speaker == merged.speaker && next.pair == merged.pair) {
                 removeSegment(next.segmentId)
                 merged = merged.copy(text = merged.text + " " + next.text)
                 updateSegment(merged.segmentId) { it.copy(original = merged.text) }

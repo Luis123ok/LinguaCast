@@ -2,6 +2,7 @@ package io.github.luis123ok.linguacast.ai
 
 import io.github.luis123ok.linguacast.model.Analysis
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.model.Segment
 import io.github.luis123ok.linguacast.model.Sentiment
 import kotlinx.coroutines.delay
@@ -49,7 +50,7 @@ val DemoScript: List<DemoLine> = listOf(
  */
 class DemoEngine : TranslationEngine {
 
-    override suspend fun translate(text: String, hint: Language?, context: List<Segment>): TranslationResult {
+    override suspend fun translate(text: String, hint: Language?, pair: LanguagePair, context: List<Segment>): TranslationResult {
         delay(700) // feels like a real network round-trip
         val line = DemoScript.firstOrNull { it.text == text }
         return TranslationResult(
@@ -59,7 +60,7 @@ class DemoEngine : TranslationEngine {
         )
     }
 
-    override suspend fun transcribeAndTranslate(wav: ByteArray, context: List<Segment>): TranslationResult {
+    override suspend fun transcribeAndTranslate(wav: ByteArray, pair: LanguagePair, context: List<Segment>): TranslationResult {
         delay(700)
         return TranslationResult("(audio clip)", null, "[demo mode does not transcribe audio]")
     }

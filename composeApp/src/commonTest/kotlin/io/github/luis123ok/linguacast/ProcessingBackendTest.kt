@@ -6,6 +6,7 @@ import io.github.luis123ok.linguacast.ai.TranslationResult
 import io.github.luis123ok.linguacast.ai.stripCodeFences
 import io.github.luis123ok.linguacast.model.Analysis
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.model.Segment
 import io.github.luis123ok.linguacast.session.ProcessingBackend
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,12 +26,13 @@ class ProcessingBackendTest {
     private class FakeEngine : TranslationEngine {
         val requests = mutableListOf<String>()
 
-        override suspend fun translate(text: String, hint: Language?, context: List<Segment>): TranslationResult {
+        override suspend fun translate(text: String, hint: Language?, pair: LanguagePair, context: List<Segment>): TranslationResult {
             requests += text
             return TranslationResult(text, Language.SPANISH, text.uppercase())
         }
 
-        override suspend fun transcribeAndTranslate(wav: ByteArray, context: List<Segment>) = TranslationResult("", null, "")
+        override suspend fun transcribeAndTranslate(wav: ByteArray, pair: LanguagePair, context: List<Segment>) =
+            TranslationResult("", null, "")
 
         override suspend fun analyze(segments: List<Segment>, outputLanguage: AnalysisLanguage) =
             Analysis(summary = "${segments.size} lines")
@@ -47,6 +49,7 @@ class ProcessingBackendTest {
         val segment = backend.state.value.segments.single()
         assertEquals("HOLA", segment.translation)
         assertEquals(Language.SPANISH, segment.language)
+        assertEquals(Language.ENGLISH, segment.target)
         assertNotNull(backend.state.value.analysis)
         backend.close()
     }

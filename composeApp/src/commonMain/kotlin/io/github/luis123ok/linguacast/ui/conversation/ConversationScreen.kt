@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.luis123ok.linguacast.model.Language
 import io.github.luis123ok.linguacast.model.TranscriptState
+import io.github.luis123ok.linguacast.ui.components.LanguageDropdown
 import io.github.luis123ok.linguacast.ui.components.MicButton
 
 /**
@@ -83,6 +84,7 @@ fun ConversationScreen(controller: ConversationController, flipByDefault: Boolea
                 state = state,
                 listening = isListening && activeSide == Side.FAR,
                 onMic = { controller.toggleMic(Side.FAR) },
+                onChangeLanguage = { controller.setLanguage(Side.FAR, it) },
                 background = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier.weight(1f).then(if (flipped) Modifier.rotate(180f) else Modifier),
             )
@@ -93,6 +95,7 @@ fun ConversationScreen(controller: ConversationController, flipByDefault: Boolea
                 state = state,
                 listening = isListening && activeSide == Side.NEAR,
                 onMic = { controller.toggleMic(Side.NEAR) },
+                onChangeLanguage = { controller.setLanguage(Side.NEAR, it) },
                 background = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.weight(1f),
             )
@@ -111,6 +114,7 @@ private fun HalfPanel(
     state: TranscriptState,
     listening: Boolean,
     onMic: () -> Unit,
+    onChangeLanguage: (Language) -> Unit,
     background: Color,
     modifier: Modifier = Modifier,
 ) {
@@ -124,11 +128,8 @@ private fun HalfPanel(
 
     Box(modifier.fillMaxWidth().background(background).padding(16.dp)) {
         Column(Modifier.fillMaxSize()) {
-            Text(
-                "${language.badge} · ${language.displayName}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            // Each person picks their own language.
+            LanguageDropdown(selected = language, onSelect = onChangeLanguage)
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -139,7 +140,7 @@ private fun HalfPanel(
                     if (mine) {
                         // What I said, small: so I can check it was understood.
                         Text(
-                            "${language.youLabel()}: ${segment.original}",
+                            "${language.youLabel}: ${segment.original}",
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -159,16 +160,12 @@ private fun HalfPanel(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 MicButton(isListening = listening, onClick = onMic, size = 64.dp)
                 Text(
-                    if (listening) language.listeningLabel() else language.tapToSpeakLabel(),
+                    if (listening) language.listeningLabel else language.tapToSpeakLabel,
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
         }
     }
 }
-
-private fun Language.youLabel() = if (this == Language.SPANISH) "Tú" else "You"
-private fun Language.tapToSpeakLabel() = if (this == Language.SPANISH) "Toca para hablar" else "Tap to speak"
-private fun Language.listeningLabel() = if (this == Language.SPANISH) "Escuchando…" else "Listening…"
 
 private const val MAX_LINES = 30

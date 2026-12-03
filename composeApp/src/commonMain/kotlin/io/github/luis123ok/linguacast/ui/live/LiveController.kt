@@ -1,6 +1,7 @@
 package io.github.luis123ok.linguacast.ui.live
 
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.session.TranscriptBackend
 import io.github.luis123ok.linguacast.speech.SpeechEvent
 import io.github.luis123ok.linguacast.speech.SpeechInput
@@ -16,6 +17,8 @@ enum class LiveMode(val title: String) {
     DEMO("Demo"),
     HOST("Hosting Live Captions"),
     JOIN("Live Captions"),
+    MEETING_HOST("Meeting"),
+    MEETING_JOIN("Meeting"),
 }
 
 /**
@@ -28,8 +31,18 @@ class LiveController(
     val backend: TranscriptBackend,
     val speech: SpeechInput,
     private val speakerName: () -> String,
+    initialPair: LanguagePair = LanguagePair.DEFAULT,
+    private val onPairChanged: (LanguagePair) -> Unit = {},
 ) {
-    private val _spokenLanguage = MutableStateFlow(if (speech.supportsAutoLanguage) null else Language.SPANISH)
+    private val _languagePair = MutableStateFlow(initialPair)
+
+    /** The two languages being interpreted (Solo and Host modes). */
+    val languagePair: StateFlow<LanguagePair> = _languagePair.asStateFlow()
+
+    /** Joined devices follow the host's languages, and the demo has a fixed script. */
+    val canChoosePair: Boolean get() = mode == LiveMode.SOLO || mode == LiveMode.HOST || mode == LiveMode.MEETING_HOST
+
+    private val _spokenLanguage = MutableStateFlow(if (speech.supportsAutoLanguage) null else initialPair.first)
 
     /** Language the user says they speak; `null` = auto-detect. */
     val spokenLanguage: StateFlow<Language?> = _spokenLanguage.asStateFlow()
@@ -49,6 +62,20 @@ class LiveController(
             _speechError.value = null
             speech.start(_spokenLanguage.value)
         }
+    }
+
+    fun selectPair(pair: LanguagePair) {
+        _languagePair.value = pair
+        onPairChanged(pair)
+        val spoken = _spokenLanguage.value
+        if (spoken != null && !pair.contains(spoken)) selectLanguage(if (speech.supportsAutoLanguage) null else pair.first)
+    }
+
+    /** Languages offered in the "I speak" selector. */
+    fun speakableLanguages(): List<Language> = if (canChoosePair) {
+        listOf(_languagePair.value.first, _languagePair.value.second)
+    } else {
+        Language.entries
     }
 
     fun selectLanguage(language: Language?) {

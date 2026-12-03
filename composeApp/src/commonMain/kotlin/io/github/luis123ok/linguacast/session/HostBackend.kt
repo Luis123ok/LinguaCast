@@ -46,17 +46,20 @@ class HostBackend(
 
         scope.launch {
             combine(processing.state, host.connectedClients) { state, _ -> state }
-                .sample(BROADCAST_INTERVAL_MS)
+                .sample(host.broadcastIntervalMs)
                 .collect { host.broadcast(snapshot(it)) }
         }
 
         scope.launch {
-            host.connectedClients.collect { count ->
+            combine(host.connectedClients, host.problem) { count, problem -> count to problem }.collect { (count, problem) ->
+                val devices = if (count == 1) "1 device connected" else "$count devices connected"
                 _connectionInfo.value = ConnectionInfo(
-                    title = "Hosting live captions",
-                    detail = if (count == 1) "1 device connected" else "$count devices connected",
-                    connected = true,
+                    title = if (host.roomCode != null) "You are hosting this meeting" else "Hosting live captions",
+                    detail = problem ?: devices,
+                    connected = problem == null,
                     addresses = host.addresses,
+                    roomCode = host.roomCode?.let(RoomCode::format),
+                    shareLink = host.shareLink,
                 )
             }
         }
@@ -70,8 +73,4 @@ class HostBackend(
 
     private fun snapshot(state: TranscriptState) =
         SessionMessage.StateSync(hostName = hostName, connectedDevices = host.connectedClients.value, state = state)
-
-    private companion object {
-        const val BROADCAST_INTERVAL_MS = 120L
-    }
 }

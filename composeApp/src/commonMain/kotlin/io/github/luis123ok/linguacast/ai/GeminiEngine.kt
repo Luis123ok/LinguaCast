@@ -2,6 +2,7 @@ package io.github.luis123ok.linguacast.ai
 
 import io.github.luis123ok.linguacast.model.Analysis
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.model.Segment
 import io.github.luis123ok.linguacast.model.Sentiment
 import io.ktor.client.HttpClient
@@ -36,19 +37,19 @@ class GeminiEngine(
         isLenient = true
     }
 
-    override suspend fun translate(text: String, hint: Language?, context: List<Segment>): TranslationResult {
+    override suspend fun translate(text: String, hint: Language?, pair: LanguagePair, context: List<Segment>): TranslationResult {
         val prompt = Prompts.translateText(text, hint, context.takeLast(CONTEXT_SIZE))
-        val raw = generate(Prompts.translatorSystem, listOf(Part(text = prompt)))
+        val raw = generate(Prompts.translatorSystem(pair), listOf(Part(text = prompt)))
         return parseTranslation(raw, fallbackTranscript = text)
     }
 
     @OptIn(ExperimentalEncodingApi::class)
-    override suspend fun transcribeAndTranslate(wav: ByteArray, context: List<Segment>): TranslationResult {
+    override suspend fun transcribeAndTranslate(wav: ByteArray, pair: LanguagePair, context: List<Segment>): TranslationResult {
         val parts = listOf(
             Part(text = Prompts.transcribeAudio(context.takeLast(CONTEXT_SIZE))),
             Part(inlineData = InlineData(mimeType = "audio/wav", data = Base64.encode(wav))),
         )
-        val raw = generate(Prompts.translatorSystem, parts)
+        val raw = generate(Prompts.translatorSystem(pair), parts)
         return parseTranslation(raw, fallbackTranscript = "")
     }
 

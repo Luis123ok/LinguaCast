@@ -23,4 +23,6 @@ class PlatformServices(
     val defaultApiKey: String? = null,
     /** Suggested host address in the "Join" screen. */
     val defaultHostAddress: String = "192.168.1.10",
+    /** Meeting to join right away, e.g. from a shared link (?room=K7QM2X) on the Web. */
+    val initialRoomCode: String? = null,
 )

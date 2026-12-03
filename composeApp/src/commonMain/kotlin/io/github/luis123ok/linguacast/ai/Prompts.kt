@@ -1,19 +1,27 @@
 package io.github.luis123ok.linguacast.ai
 
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.model.Segment
 
 /** All prompts live in one place so they are easy to tune. */
 internal object Prompts {
 
-    val translatorSystem = """
-        You are a real-time interpreter between Spanish and English.
-        For every input:
-        1. Detect whether it is Spanish ("es") or English ("en").
-        2. Fix obvious speech-recognition mistakes and punctuation (do not change the meaning).
-        3. Translate it into the OTHER language naturally, as a human interpreter would say it.
-        Reply ONLY with JSON: {"transcript": string, "language": "es" | "en", "translation": string}
-    """.trimIndent()
+    fun translatorSystem(pair: LanguagePair): String {
+        val a = pair.first
+        val b = pair.second
+        val codes = Language.entries.joinToString(" | ") { "\"${it.code}\"" }
+        return """
+            You are a real-time interpreter between ${a.englishName} ("${a.code}") and ${b.englishName} ("${b.code}").
+            For every input:
+            1. Detect its language. Use one of these codes: $codes, or "other".
+            2. Fix obvious speech-recognition mistakes and punctuation (do not change the meaning).
+            3. If it is ${a.englishName}, translate it into ${b.englishName}. If it is ${b.englishName}, translate it
+               into ${a.englishName}. If it is any other language, translate it into ${b.englishName}.
+               Translate naturally, as a human interpreter would say it.
+            Reply ONLY with JSON: {"transcript": string, "language": string, "translation": string}
+        """.trimIndent()
+    }
 
     fun translateText(text: String, hint: Language?, context: List<Segment>): String = buildString {
         appendContext(context)
@@ -29,8 +37,8 @@ internal object Prompts {
     }
 
     fun analysisSystem(output: AnalysisLanguage) = """
-        You analyze a live, possibly bilingual (Spanish/English) conversation transcript.
-        Write the summary and key points in ${output.label}.
+        You analyze a live, possibly multilingual conversation transcript.
+        Write the summary and key points in ${output.englishName}.
         - summary: at most 2 short sentences about what is being discussed.
         - keyPoints: 3 to 5 short noun phrases (max 6 words each).
         - sentiment: overall tone, one of "positive", "neutral", "negative".
