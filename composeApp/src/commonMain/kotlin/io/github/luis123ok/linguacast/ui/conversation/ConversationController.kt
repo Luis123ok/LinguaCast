@@ -3,10 +3,13 @@ package io.github.luis123ok.linguacast.ui.conversation
 import io.github.luis123ok.linguacast.model.Language
 import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.session.TranscriptBackend
+import io.github.luis123ok.linguacast.speech.SilentSpeaker
 import io.github.luis123ok.linguacast.speech.SpeechEvent
 import io.github.luis123ok.linguacast.speech.SpeechInput
+import io.github.luis123ok.linguacast.speech.TextToSpeaker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +26,9 @@ class ConversationController(
     scope: CoroutineScope,
     val speech: SpeechInput,
     initialPair: LanguagePair = LanguagePair.DEFAULT,
+    private val voice: TextToSpeaker = SilentSpeaker,
+    readAloudInitially: Boolean = false,
+    private val onReadAloudChanged: (Boolean) -> Unit = {},
     createBackend: (languagePair: () -> LanguagePair) -> TranscriptBackend,
 ) {
     private val _languages = MutableStateFlow(mapOf(Side.NEAR to initialPair.first, Side.FAR to initialPair.second))
@@ -39,8 +45,38 @@ class ConversationController(
     private val _speechError = MutableStateFlow<String?>(null)
     val speechError: StateFlow<String?> = _speechError.asStateFlow()
 
+    private val _readAloud = MutableStateFlow(readAloudInitially)
+
+    /** When on, each translation is spoken in the listener's language. */
+    val readAloud: StateFlow<Boolean> = _readAloud.asStateFlow()
+
+    private val spoken = mutableSetOf<String>()
+    private val readQueue = Channel<Pair<String, Language>>(Channel.UNLIMITED)
+
     private val collector: Job = scope.launch {
         speech.events.collect(::handle)
+    }
+
+    private val reader: Job = scope.launch {
+        launch {
+            backend.state.collect { state ->
+                state.segments.forEach { segment ->
+                    val translation = segment.translation ?: return@forEach
+                    if (!spoken.add(segment.id) || !_readAloud.value) return@forEach
+                    // Spoken in the language of the person who is listening (the other side).
+                    val listener = if (segment.speaker == Side.NEAR.name) Side.FAR else Side.NEAR
+                    readQueue.trySend(translation to languageOf(listener))
+                }
+            }
+        }
+        for ((text, language) in readQueue) readAloud(text, language)
+    }
+
+    fun toggleReadAloud() {
+        val enabled = !_readAloud.value
+        _readAloud.value = enabled
+        onReadAloudChanged(enabled)
+        if (!enabled) voice.stop()
     }
 
     fun toggleMic(side: Side) {
@@ -78,8 +114,22 @@ class ConversationController(
 
     fun dispose() {
         collector.cancel()
+        reader.cancel()
+        voice.release()
         speech.release()
         backend.close()
+    }
+
+    /** Pauses the microphone while speaking, so the app does not translate its own voice. */
+    private suspend fun readAloud(text: String, language: Language) {
+        val side = _activeSide.value
+        val listening = speech.isListening.value
+        if (listening) speech.stop()
+        try {
+            voice.speak(text, language)
+        } finally {
+            if (listening && side != null && _activeSide.value == side) speech.start(languageOf(side))
+        }
     }
 
     private fun handle(event: SpeechEvent) {

@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapVert
@@ -20,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -56,16 +59,23 @@ fun ConversationScreen(controller: ConversationController, flipByDefault: Boolea
     val activeSide by controller.activeSide.collectAsState()
     val isListening by controller.speech.isListening.collectAsState()
     val speechError by controller.speechError.collectAsState()
+    val readAloud by controller.readAloud.collectAsState()
     var flipped by remember { mutableStateOf(flipByDefault) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Face-to-Face") },
+                title = { Text("Real-time conversation") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
                 actions = {
+                    IconToggleButton(checked = readAloud, onCheckedChange = { controller.toggleReadAloud() }) {
+                        Icon(
+                            if (readAloud) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                            contentDescription = if (readAloud) "Read aloud is on" else "Read aloud is off",
+                        )
+                    }
                     IconButton(onClick = { flipped = !flipped }) {
                         Icon(Icons.Filled.ScreenRotation, contentDescription = "Flip top half")
                     }

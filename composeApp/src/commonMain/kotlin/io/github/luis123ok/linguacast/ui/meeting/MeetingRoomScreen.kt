@@ -283,7 +283,7 @@ private fun ControlBar(
     var menu by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RoundControl(
@@ -297,6 +297,12 @@ private fun ControlBar(
             description = if (captionsOn) "Hide subtitles" else "Show subtitles",
             container = if (captionsOn) MaterialTheme.colorScheme.primary else MeetingColors.Control,
             onClick = onCaptions,
+        )
+        RoundControl(
+            icon = if (readAloud) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+            description = if (readAloud) "Stop reading translations aloud" else "Read translations aloud",
+            container = if (readAloud) MaterialTheme.colorScheme.primary else MeetingColors.Control,
+            onClick = onReadAloud,
         )
         BadgedBox(badge = { if (unreadChat > 0) Badge { Text("$unreadChat") } }) {
             RoundControl(Icons.AutoMirrored.Filled.Chat, "Chat", MeetingColors.Control, onChat)
@@ -369,7 +375,7 @@ private fun RoundControl(icon: ImageVector, description: String, container: Colo
         onClick = onClick,
         shape = CircleShape,
         colors = IconButtonDefaults.filledIconButtonColors(containerColor = container, contentColor = Color.White),
-        modifier = Modifier.size(52.dp),
+        modifier = Modifier.size(48.dp),
     ) {
         Icon(icon, contentDescription = description)
     }

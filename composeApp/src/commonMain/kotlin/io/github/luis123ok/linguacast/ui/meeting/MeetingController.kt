@@ -32,6 +32,7 @@ class MeetingController(
     code: String,
     private val voice: TextToSpeaker = SilentSpeaker,
     readAloudInitially: Boolean = false,
+    startWithMic: Boolean = false,
     private val onLanguageChanged: (Language) -> Unit = {},
     private val onReadAloudChanged: (Boolean) -> Unit = {},
 ) {
@@ -79,6 +80,10 @@ class MeetingController(
             }
         }
         for ((text, lang) in readQueue) readAloud(text, lang)
+    }
+
+    init {
+        if (startWithMic) toggleMic()
     }
 
     fun toggleMic() {

@@ -100,20 +100,7 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                 },
                 onSettings = { screen = Screen.Settings },
                 homeTab = {
-                    HomeTab(
-                        platformName = platformName,
-                        hasApiKey = preferences.apiKey.isNotBlank(),
-                        onTranslator = {
-                            lastTab = MainTab.TRANSLATOR
-                            screen = Screen.Main(MainTab.TRANSLATOR)
-                        },
-                        onMeetings = {
-                            lastTab = MainTab.MEETINGS
-                            screen = Screen.Main(MainTab.MEETINGS)
-                        },
-                        onDemo = { screen = Screen.Live(LiveMode.DEMO) },
-                        onSettings = { screen = Screen.Settings },
-                    )
+                    HomeTab(hasApiKey = preferences.apiKey.isNotBlank(), onSettings = { screen = Screen.Settings })
                 },
                 translatorTab = {
                     TranslatorTab(
@@ -122,7 +109,6 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                         onPairChange = { pair -> settings.update { it.copy(languagePair = pair) } },
                         onRealTime = { screen = Screen.Conversation },
                         onTurnByTurn = { screen = Screen.Live(LiveMode.SOLO) },
-                        onDemo = { screen = Screen.Live(LiveMode.DEMO) },
                         onSettings = { screen = Screen.Settings },
                     )
                 },
@@ -163,11 +149,12 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                 scheduledStart = current.scheduledStart,
                 initialName = preferences.deviceName,
                 initialLanguage = preferences.myLanguage,
+                initialReadAloud = preferences.readAloud,
                 hasMicrophone = services.hasMicrophonePermission,
                 requestMicrophone = services.requestMicrophonePermission,
                 onBack = goMain,
                 onEnter = { entry ->
-                    settings.update { it.copy(deviceName = entry.name, myLanguage = entry.language) }
+                    settings.update { it.copy(deviceName = entry.name, myLanguage = entry.language, readAloud = entry.readAloud) }
                     screen = Screen.MeetingRoom(current.isHost, entry)
                 },
             )
@@ -206,7 +193,8 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                         isHost = current.isHost,
                         code = entry.code,
                         voice = services.textToSpeakerFactory(),
-                        readAloudInitially = false,
+                        readAloudInitially = entry.readAloud,
+                        startWithMic = entry.micOn,
                         onLanguageChanged = { lang -> settings.update { it.copy(myLanguage = lang) } },
                     )
                 }
@@ -221,6 +209,9 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                         scope = scope,
                         speech = services.speechInputFactory(scope),
                         initialPair = settings.current.languagePair,
+                        voice = services.textToSpeakerFactory(),
+                        readAloudInitially = settings.current.readAloud,
+                        onReadAloudChanged = { enabled -> settings.update { it.copy(readAloud = enabled) } },
                     ) { languagePair ->
                         ProcessingBackend(scope, gemini, languagePair) { settings.current.analysisLanguage }
                     }

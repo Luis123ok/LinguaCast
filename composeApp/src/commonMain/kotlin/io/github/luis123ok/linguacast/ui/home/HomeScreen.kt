@@ -5,30 +5,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,8 +36,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.luis123ok.linguacast.model.Language
 import io.github.luis123ok.linguacast.resources.Res
 import io.github.luis123ok.linguacast.resources.app_icon
 import org.jetbrains.compose.resources.painterResource
@@ -109,122 +97,73 @@ fun MainScreen(
     }
 }
 
-/** Welcome tab: what LinguaCast is, how it works and where to start. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Welcome tab: only what LinguaCast is, with pictures of what it does. No buttons: the tabs below are the way in. */
 @Composable
-fun HomeTab(
-    platformName: String,
-    hasApiKey: Boolean,
-    onTranslator: () -> Unit,
-    onMeetings: () -> Unit,
-    onDemo: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    Hero(onTranslator, onMeetings)
-
+fun HomeTab(hasApiKey: Boolean, onSettings: () -> Unit) {
+    Hero()
     if (!hasApiKey) ApiKeyCard(onSettings)
 
-    SectionTitle("How it works")
-    Step(1, "Pick your languages", "Say which language you speak and which one the other person speaks — 10 to choose from.")
-    Step(2, "Just talk", "Tap the microphone. LinguaCast hears when you stop and figures out the language by itself.")
-    Step(3, "Read or listen", "The translation appears as a subtitle and can be read aloud, while an AI summarizes the conversation.")
+    Showcase(
+        title = "Multilingual meetings",
+        description = "Everyone speaks their own language and reads the others translated, with subtitles, chat and a voice " +
+            "that reads the translation aloud.",
+    ) { MeetingIllustration() }
 
-    SectionTitle("What you can do")
-    ModeCard(
-        Icons.Filled.Translate,
-        "Translator",
-        "Two people, one device: talk at the same time on a split screen, or take turns.",
-        onTranslator,
-    )
-    ModeCard(
-        Icons.Filled.Groups,
-        "Meetings",
-        "Start, join or schedule a call where everyone reads the others in their own language.",
-        onMeetings,
-    )
-    ModeCard(Icons.Filled.PlayCircle, "Try the demo", "A scripted conversation — no API key or microphone needed.", onDemo)
+    Showcase(
+        title = "Real-time conversations",
+        description = "Two people, one phone on the table: each half of the screen faces one person and shows what the other " +
+            "said, in their language.",
+    ) { ConversationIllustration() }
 
-    SectionTitle("Good to know")
-    Feature(Icons.Filled.Insights, "Live analysis", "Summary, key ideas, sentiment and formality update as you talk.")
-    Feature(
-        Icons.Filled.Devices,
-        "One app, three platforms",
-        "Android, Desktop and Web share the same Kotlin code — you're on $platformName.",
-    )
-    Feature(Icons.Filled.Lock, "Your key stays with you", "Your Gemini key is stored only on this device. Guests never need one.")
+    Showcase(
+        title = "Turn-by-turn translation",
+        description = "Take turns speaking: captions, the voice and a live AI summary follow the conversation.",
+    ) { TurnsIllustration() }
 
-    Text("Languages", style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Language.entries.forEach { AssistChip(onClick = {}, label = { Text("${it.badge} ${it.displayName}") }) }
-    }
     Text(
-        "Built with Kotlin Multiplatform and Compose Multiplatform",
+        "Android · Desktop · Web — one Kotlin Multiplatform codebase",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline,
-        modifier = Modifier.padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
     )
 }
 
 @Composable
-private fun Hero(onTranslator: () -> Unit, onMeetings: () -> Unit) {
+private fun Hero() {
     Column(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF3949AB), Color(0xFF00897B))))
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(64.dp))
-            Column {
-                Text("LinguaCast", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Speak your language. Be understood in theirs.", color = Color.White.copy(alpha = 0.9f))
-            }
-        }
+        Image(painterResource(Res.drawable.app_icon), contentDescription = "LinguaCast logo", modifier = Modifier.size(96.dp))
+        Text("LinguaCast", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Real-time voice translation with AI subtitles, a voice that reads them aloud and multilingual meetings.",
+            "Speak your language. Be understood in theirs.",
             color = Color.White,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                onClick = onTranslator,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF283593)),
-            ) { Text("Start translating") }
-            OutlinedButton(
-                onClick = onMeetings,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            ) { Text("Meetings") }
-        }
+        Text(
+            "Real-time voice translation between 10 languages, powered by AI: subtitles, a voice that reads every translation " +
+                "and a live summary of what is being said.",
+            color = Color.White.copy(alpha = 0.9f),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
 @Composable
-private fun Step(number: Int, title: String, description: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-        Box(
-            Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("$number", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-        }
-        Column(Modifier.weight(1f)) {
+private fun Showcase(title: String, description: String, picture: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            picture()
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun Feature(icon: ImageVector, title: String, description: String) {
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column {
-                Text(title, fontWeight = FontWeight.SemiBold)
-                Text(description, style = MaterialTheme.typography.bodySmall)
-            }
         }
     }
 }
