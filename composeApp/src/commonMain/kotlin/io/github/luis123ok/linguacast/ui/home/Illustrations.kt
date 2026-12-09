@@ -75,7 +75,7 @@ fun MeetingIllustration(modifier: Modifier = Modifier) {
     }
 }
 
-/** Face to face: a phone on the table, one half for each person, the top half upside down. */
+/** Turn by turn: a phone on the table, one half for each person, the top half upside down. */
 @Composable
 fun ConversationIllustration(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(18.dp)).background(Night), contentAlignment = Alignment.Center) {
@@ -94,9 +94,9 @@ fun ConversationIllustration(modifier: Modifier = Modifier) {
     }
 }
 
-/** Taking turns: captions with the original, the translation and the voice that reads it. */
+/** Real-time translation: captions with the original and the translation, as people talk. */
 @Composable
-fun TurnsIllustration(modifier: Modifier = Modifier) {
+fun LiveCaptionsIllustration(modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(18.dp)).background(Night).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

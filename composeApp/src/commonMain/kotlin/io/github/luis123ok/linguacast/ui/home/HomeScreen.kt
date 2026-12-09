@@ -110,15 +110,16 @@ fun HomeTab(hasApiKey: Boolean, onSettings: () -> Unit) {
     ) { MeetingIllustration() }
 
     Showcase(
-        title = "Real-time conversations",
-        description = "Two people, one phone on the table: each half of the screen faces one person and shows what the other " +
-            "said, in their language.",
-    ) { ConversationIllustration() }
+        title = "Real-time translation",
+        description = "For a quick conversation: talk and the other person reads the translation right away, with a live AI " +
+            "summary of what is being said.",
+    ) { LiveCaptionsIllustration() }
 
     Showcase(
-        title = "Turn-by-turn translation",
-        description = "Take turns speaking: captions, the voice and a live AI summary follow the conversation.",
-    ) { TurnsIllustration() }
+        title = "Turn-by-turn conversations",
+        description = "One phone on the table, one half for each person: each speaks in turn and hears the other's words " +
+            "translated aloud.",
+    ) { ConversationIllustration() }
 
     Text(
         "Android · Desktop · Web — one Kotlin Multiplatform codebase",

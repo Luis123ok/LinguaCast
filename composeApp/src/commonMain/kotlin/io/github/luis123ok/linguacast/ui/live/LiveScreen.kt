@@ -3,6 +3,7 @@ package io.github.luis123ok.linguacast.ui.live
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,8 +20,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -38,7 +38,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -66,11 +65,16 @@ import io.github.luis123ok.linguacast.ui.components.CaptionList
 import io.github.luis123ok.linguacast.ui.components.LanguageDropdown
 import io.github.luis123ok.linguacast.ui.components.LanguageRecognitionPanel
 import io.github.luis123ok.linguacast.ui.components.MicButton
+import io.github.luis123ok.linguacast.ui.components.TutorialOverlay
+import io.github.luis123ok.linguacast.ui.components.TutorialState
+import io.github.luis123ok.linguacast.ui.components.TutorialStep
+import io.github.luis123ok.linguacast.ui.components.rememberTutorialState
+import io.github.luis123ok.linguacast.ui.components.tutorialTarget
 
 /** Captions + live analysis. Used for Solo, Demo, Host and Join modes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LiveScreen(controller: LiveController, onBack: () -> Unit) {
+fun LiveScreen(controller: LiveController, onBack: () -> Unit, showTutorial: Boolean = false, onTutorialSeen: () -> Unit = {}) {
     val state by controller.backend.state.collectAsState()
     val connection by controller.backend.connectionInfo.collectAsState()
     val isListening by controller.speech.isListening.collectAsState()
@@ -78,83 +82,124 @@ fun LiveScreen(controller: LiveController, onBack: () -> Unit) {
     val spokenLanguage by controller.spokenLanguage.collectAsState()
     val languagePair by controller.languagePair.collectAsState()
     val speechError by controller.speechError.collectAsState()
-    val readAloud by controller.readAloud.collectAsState()
     val isSpeaking by controller.isSpeaking.collectAsState()
     var presentation by remember { mutableStateOf(false) }
+    val tutorial = rememberTutorialState(LiveTutorial, showAtStart = showTutorial)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(controller.mode.title) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-                },
-                actions = {
-                    IconToggleButton(checked = readAloud, onCheckedChange = { controller.toggleReadAloud() }) {
-                        Icon(
-                            if (readAloud) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                            contentDescription = if (readAloud) "Read aloud is on" else "Read aloud is off",
-                        )
-                    }
-                    IconButton(onClick = { presentation = !presentation }) {
-                        Icon(
-                            if (presentation) Icons.Filled.FitScreen else Icons.Filled.Fullscreen,
-                            contentDescription = "Presentation mode",
-                        )
-                    }
-                    IconButton(onClick = controller::clear) { Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear") }
-                },
-            )
-        },
-    ) { padding ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-            val wide = maxWidth > 840.dp
-            val speakCaption: (Segment) -> Unit = { segment ->
-                segment.translation?.let { controller.speak(it, segment.target ?: languagePair.second) }
-            }
-            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                connection?.let { ConnectionBanner(it) }
-                if (!presentation) LanguageRecognitionPanel(state)
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(controller.mode.title) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    },
+                    actions = {
+                        IconButton(onClick = tutorial::start) {
+                            Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "How to use this screen")
+                        }
+                        IconButton(
+                            onClick = { presentation = !presentation },
+                            modifier = Modifier.tutorialTarget(tutorial, "presentation"),
+                        ) {
+                            Icon(
+                                if (presentation) Icons.Filled.FitScreen else Icons.Filled.Fullscreen,
+                                contentDescription = "Presentation mode",
+                            )
+                        }
+                        IconButton(onClick = controller::clear) { Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear") }
+                    },
+                )
+            },
+        ) { padding ->
+            BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+                val wide = maxWidth > 840.dp
+                val speakCaption: (Segment) -> Unit = { segment ->
+                    segment.translation?.let { controller.speak(it, segment.target ?: languagePair.second) }
+                }
+                Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    connection?.let { ConnectionBanner(it) }
+                    if (!presentation) LanguageRecognitionPanel(state)
 
-                if (wide) {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        CaptionList(state, presentation, emptyHint(controller), Modifier.weight(1.7f), speakCaption)
+                    if (wide) {
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            CaptionList(
+                                state,
+                                presentation,
+                                emptyHint(controller),
+                                Modifier.weight(1.7f).tutorialTarget(tutorial, "captions"),
+                                speakCaption,
+                            )
+                            if (!presentation) {
+                                Column(
+                                    Modifier.weight(1f).verticalScroll(rememberScrollState()).tutorialTarget(tutorial, "analysis"),
+                                ) {
+                                    AnalysisPanel(state.analysis, state.isAnalyzing)
+                                }
+                            }
+                        }
+                    } else {
+                        CaptionList(
+                            state,
+                            presentation,
+                            emptyHint(controller),
+                            Modifier.weight(1f).tutorialTarget(tutorial, "captions"),
+                            speakCaption,
+                        )
                         if (!presentation) {
-                            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            Column(
+                                Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()).tutorialTarget(tutorial, "analysis"),
+                            ) {
                                 AnalysisPanel(state.analysis, state.isAnalyzing)
                             }
                         }
                     }
-                } else {
-                    CaptionList(state, presentation, emptyHint(controller), Modifier.weight(1f), speakCaption)
-                    if (!presentation) {
-                        Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                            AnalysisPanel(state.analysis, state.isAnalyzing)
-                        }
+
+                    (speechError ?: state.error)?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                     }
-                }
 
-                (speechError ?: state.error)?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                }
-
-                ControlPanel(
-                    controller = controller,
-                    status = listeningStatus(
-                        isListening = isListening,
-                        isSpeaking = isSpeaking,
-                        isTranslating = state.segments.any { it.isPending },
+                    ControlPanel(
+                        controller = controller,
+                        status = listeningStatus(
+                            isListening = isListening,
+                            isSpeaking = isSpeaking,
+                            isTranslating = state.segments.any { it.isPending },
+                            spokenLanguage = spokenLanguage,
+                        ),
+                        level = if (isListening) level else 0f,
+                        isListening = isListening || isSpeaking,
                         spokenLanguage = spokenLanguage,
-                    ),
-                    level = if (isListening) level else 0f,
-                    isListening = isListening || isSpeaking,
-                    spokenLanguage = spokenLanguage,
-                    languagePair = languagePair,
-                )
+                        languagePair = languagePair,
+                        tutorial = tutorial,
+                    )
+                }
             }
         }
+        TutorialOverlay(tutorial, onFinished = onTutorialSeen)
     }
 }
+
+/** Guided tour of the real-time translator: each step circles one control. */
+private val LiveTutorial = listOf(
+    TutorialStep(
+        "mic",
+        "Microphone",
+        "Tap once and just talk. LinguaCast notices each pause and translates right away; tap again to stop.",
+    ),
+    TutorialStep(
+        "languages",
+        "Languages",
+        "Choose the two languages here. Leave Auto-detect on so either person can speak without changing anything.",
+    ),
+    TutorialStep(
+        "captions",
+        "Live captions",
+        "Each line shows what was said (small) and its translation (big). The speaker icon reads a line aloud.",
+    ),
+    TutorialStep("analysis", "Live analysis", "A running summary, the key ideas, the tone and how formal the conversation is."),
+    TutorialStep("presentation", "Presentation mode", "Big full-screen subtitles, handy for projecting or showing on a screen."),
+)
 
 /** What the app is doing right now, in plain words. */
 private fun listeningStatus(isListening: Boolean, isSpeaking: Boolean, isTranslating: Boolean, spokenLanguage: Language?): String = when {
@@ -175,6 +220,7 @@ private fun ControlPanel(
     isListening: Boolean,
     spokenLanguage: Language?,
     languagePair: LanguagePair,
+    tutorial: TutorialState,
 ) {
     var showLanguages by remember { mutableStateOf(false) }
     val animatedLevel by animateFloatAsState(level.coerceIn(0f, 1f), label = "level")
@@ -191,7 +237,7 @@ private fun ControlPanel(
                         progress = { animatedLevel },
                         modifier = Modifier.fillMaxWidth().height(6.dp),
                     )
-                    TextButton(onClick = { showLanguages = !showLanguages }) {
+                    TextButton(onClick = { showLanguages = !showLanguages }, modifier = Modifier.tutorialTarget(tutorial, "languages")) {
                         Icon(Icons.Filled.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(
                             " " + languageSummary(controller, spokenLanguage, languagePair),
@@ -203,7 +249,12 @@ private fun ControlPanel(
                         )
                     }
                 }
-                MicButton(isListening = isListening, onClick = controller::toggleMic, size = 72.dp)
+                MicButton(
+                    isListening = isListening,
+                    onClick = controller::toggleMic,
+                    size = 72.dp,
+                    modifier = Modifier.tutorialTarget(tutorial, "mic"),
+                )
             }
             AnimatedVisibility(showLanguages) {
                 LanguageOptions(controller, spokenLanguage, languagePair)

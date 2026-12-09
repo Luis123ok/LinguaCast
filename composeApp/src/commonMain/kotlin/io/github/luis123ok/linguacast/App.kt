@@ -107,8 +107,8 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                         pair = preferences.languagePair,
                         hasApiKey = preferences.apiKey.isNotBlank(),
                         onPairChange = { pair -> settings.update { it.copy(languagePair = pair) } },
-                        onRealTime = { screen = Screen.Conversation },
-                        onTurnByTurn = { screen = Screen.Live(LiveMode.SOLO) },
+                        onRealTime = { screen = Screen.Live(LiveMode.SOLO) },
+                        onTurnByTurn = { screen = Screen.Conversation },
                         onSettings = { screen = Screen.Settings },
                     )
                 },
@@ -217,7 +217,13 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                     }
                 }
                 DisposableEffect(controller) { onDispose { controller.dispose() } }
-                ConversationScreen(controller, flipByDefault = platformName == "Android", onBack = goMain)
+                ConversationScreen(
+                    controller,
+                    flipByDefault = platformName == "Android",
+                    onBack = goMain,
+                    showTutorial = TOUR_TURNS !in preferences.tutorialsSeen,
+                    onTutorialSeen = { settings.update { it.copy(tutorialsSeen = it.tutorialsSeen + TOUR_TURNS) } },
+                )
             }
 
             is Screen.Live -> {
@@ -239,14 +245,22 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                         speakerName = { settings.current.deviceName },
                         initialPair = if (demo) LanguagePair.DEFAULT else settings.current.languagePair,
                         onPairChanged = { pair -> settings.update { it.copy(languagePair = pair) } },
+                        // Real-time mode stays fluid: nothing is read aloud unless a caption's speaker button is tapped.
                         voice = services.textToSpeakerFactory(),
-                        readAloudInitially = settings.current.readAloud,
-                        onReadAloudChanged = { enabled -> settings.update { it.copy(readAloud = enabled) } },
+                        readAloudInitially = false,
                     )
                 }
                 DisposableEffect(controller) { onDispose { controller.dispose() } }
-                LiveScreen(controller, onBack = goMain)
+                LiveScreen(
+                    controller,
+                    onBack = goMain,
+                    showTutorial = current.mode == LiveMode.SOLO && TOUR_LIVE !in preferences.tutorialsSeen,
+                    onTutorialSeen = { settings.update { it.copy(tutorialsSeen = it.tutorialsSeen + TOUR_LIVE) } },
+                )
             }
         }
     }
 }
+
+private const val TOUR_LIVE = "live"
+private const val TOUR_TURNS = "turns"

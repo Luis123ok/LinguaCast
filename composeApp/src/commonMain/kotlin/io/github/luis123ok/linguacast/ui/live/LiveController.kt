@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 enum class LiveMode(val title: String) {
-    SOLO("Live Translator"),
+    SOLO("Real-time translation"),
     DEMO("Demo"),
     MEETING_HOST("Meeting"),
     MEETING_JOIN("Meeting"),

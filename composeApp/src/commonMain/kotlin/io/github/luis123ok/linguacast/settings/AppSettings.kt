@@ -22,6 +22,8 @@ data class UserPreferences(
     /** Language this person speaks and reads in meetings. */
     val myLanguage: Language,
     val scheduledMeetings: List<ScheduledMeeting>,
+    /** Screens whose guided tour was already shown once. */
+    val tutorialsSeen: Set<String> = emptySet(),
 )
 
 /**
@@ -43,6 +45,7 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
             scheduledMeetings = runCatching {
                 json.decodeFromString(scheduledSerializer, settings.getString(KEY_SCHEDULED, "[]"))
             }.getOrDefault(emptyList()),
+            tutorialsSeen = settings.getString(KEY_TUTORIALS, "").split(',').filter { it.isNotBlank() }.toSet(),
         ),
     )
     val preferences: StateFlow<UserPreferences> = _preferences.asStateFlow()
@@ -63,6 +66,7 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         settings.putString(KEY_PAIR, updated.languagePair.encode())
         settings.putBoolean(KEY_READ_ALOUD, updated.readAloud)
         settings.putString(KEY_MY_LANGUAGE, updated.myLanguage.code)
+        settings.putString(KEY_TUTORIALS, updated.tutorialsSeen.joinToString(","))
         settings.putString(KEY_SCHEDULED, json.encodeToString(scheduledSerializer, updated.scheduledMeetings.sortedBy { it.startMillis }))
         _preferences.value = updated
     }
@@ -76,6 +80,7 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         const val KEY_READ_ALOUD = "read_aloud"
         const val KEY_MY_LANGUAGE = "my_language"
         const val KEY_SCHEDULED = "scheduled_meetings"
+        const val KEY_TUTORIALS = "tutorials_seen"
         val json = Json { ignoreUnknownKeys = true }
         val scheduledSerializer = ListSerializer(ScheduledMeeting.serializer())
     }
