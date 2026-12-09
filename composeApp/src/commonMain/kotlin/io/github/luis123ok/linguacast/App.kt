@@ -21,12 +21,14 @@ import io.github.luis123ok.linguacast.session.RoomCode
 import io.github.luis123ok.linguacast.session.RoomRemoteBackend
 import io.github.luis123ok.linguacast.settings.AppSettings
 import io.github.luis123ok.linguacast.speech.DemoSpeechInput
+import io.github.luis123ok.linguacast.speech.LanguageIdentifier
 import io.github.luis123ok.linguacast.ui.conversation.ConversationController
 import io.github.luis123ok.linguacast.ui.conversation.ConversationScreen
 import io.github.luis123ok.linguacast.ui.home.HomeTab
 import io.github.luis123ok.linguacast.ui.home.MainScreen
 import io.github.luis123ok.linguacast.ui.home.MainTab
 import io.github.luis123ok.linguacast.ui.home.MeetingsTab
+import io.github.luis123ok.linguacast.ui.home.ModeGuideScreen
 import io.github.luis123ok.linguacast.ui.home.TranslatorTab
 import io.github.luis123ok.linguacast.ui.live.LiveController
 import io.github.luis123ok.linguacast.ui.live.LiveMode
@@ -47,6 +49,7 @@ private sealed interface Screen {
     data object Conversation : Screen
     data class Live(val mode: LiveMode) : Screen
     data object Schedule : Screen
+    data object ModeGuide : Screen
 
     /** Lobby before a meeting: host (new code) or guest (code from a link or typed). */
     data class MeetingSetup(val isHost: Boolean, val code: String = "", val title: String = "", val scheduledStart: Long? = null) : Screen
@@ -107,8 +110,10 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                         pair = preferences.languagePair,
                         hasApiKey = preferences.apiKey.isNotBlank(),
                         onPairChange = { pair -> settings.update { it.copy(languagePair = pair) } },
+                        createIdentifier = { scope -> LanguageIdentifier(services.speechInputFactory(scope), gemini) },
                         onRealTime = { screen = Screen.Live(LiveMode.SOLO) },
                         onTurnByTurn = { screen = Screen.Conversation },
+                        onHowItWorks = { screen = Screen.ModeGuide },
                         onSettings = { screen = Screen.Settings },
                     )
                 },
@@ -132,6 +137,8 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
             )
 
             Screen.Settings -> SettingsScreen(settings, onBack = goMain)
+
+            Screen.ModeGuide -> ModeGuideScreen(onBack = goMain)
 
             Screen.Schedule -> ScheduleMeetingScreen(
                 onBack = goMain,
