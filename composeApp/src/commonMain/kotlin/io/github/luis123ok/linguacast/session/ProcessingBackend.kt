@@ -38,6 +38,12 @@ class ProcessingBackend(
 
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
 
+    /**
+     * Set by meetings: every sentence is then translated into all of these languages at once,
+     * so each participant reads the conversation in their own language.
+     */
+    var meetingLanguages: (() -> Set<Language>)? = null
+
     private val _state = MutableStateFlow(TranscriptState())
     override val state: StateFlow<TranscriptState> = _state.asStateFlow()
     override val connectionInfo: StateFlow<ConnectionInfo?> = MutableStateFlow(null)
@@ -47,16 +53,26 @@ class ProcessingBackend(
         val speaker: String
         val pair: LanguagePair
 
+        /** Meeting languages to translate into, or null for a simple two-language pair. */
+        val targets: Set<Language>?
+
         data class Text(
             override val segmentId: String,
             override val speaker: String,
             override val pair: LanguagePair,
+            override val targets: Set<Language>?,
             val text: String,
             val hint: Language?,
+            val chat: Boolean = false,
         ) : Work
 
-        class Audio(override val segmentId: String, override val speaker: String, override val pair: LanguagePair, val wav: ByteArray) :
-            Work
+        class Audio(
+            override val segmentId: String,
+            override val speaker: String,
+            override val pair: LanguagePair,
+            override val targets: Set<Language>?,
+            val wav: ByteArray,
+        ) : Work
     }
 
     private val queue = Channel<Work>(Channel.UNLIMITED)
@@ -80,13 +96,20 @@ class ProcessingBackend(
         if (text.isBlank()) return
         val id = newId()
         addPendingSegment(Segment(id = id, speaker = speaker, original = text.trim(), language = languageHint), speaker)
-        queue.trySend(Work.Text(id, speaker, languagePair(), text.trim(), languageHint))
+        queue.trySend(Work.Text(id, speaker, languagePair(), currentTargets(), text.trim(), languageHint))
+    }
+
+    override fun onChat(sender: String, text: String) {
+        if (text.isBlank()) return
+        val id = newId()
+        _state.update { it.copy(segments = it.segments + Segment(id = id, speaker = sender, original = text.trim(), isChat = true)) }
+        queue.trySend(Work.Text(id, sender, languagePair(), currentTargets(), text.trim(), hint = null, chat = true))
     }
 
     override fun onAudio(speaker: String, wav: ByteArray) {
         val id = newId()
         addPendingSegment(Segment(id = id, speaker = speaker, original = "(transcribing audio…)"), speaker)
-        queue.trySend(Work.Audio(id, speaker, languagePair(), wav))
+        queue.trySend(Work.Audio(id, speaker, languagePair(), currentTargets(), wav))
     }
 
     override fun clear() {
@@ -111,26 +134,14 @@ class ProcessingBackend(
             val first = carryOver?.also { carryOver = null } ?: queue.receiveCatching().getOrNull() ?: break
             val work = mergeWithBacklog(first)
             try {
-                val context = _state.value.segments.filter { it.translation != null }
-                val result = when (work) {
-                    is Work.Text -> engine.translate(work.text, work.hint, work.pair, context)
-                    is Work.Audio -> engine.transcribeAndTranslate(work.wav, work.pair, context)
-                }
-                if (result.transcript.isBlank() && result.translation.isBlank()) {
-                    removeSegment(work.segmentId) // silence or noise
-                } else {
-                    updateSegment(work.segmentId) {
-                        it.copy(
-                            original = result.transcript.ifBlank {
-                                it.original
-                            },
-                            language = result.language,
-                            translation = result.translation,
-                            target = work.pair.targetFor(result.language),
-                        )
-                    }
+                val context = _state.value.segments.filter { !it.isPending && !it.failed }
+                val targets = work.targets
+                val translated = if (targets != null) translateForMeeting(work, targets, context) else translatePair(work, context)
+                if (translated) {
                     linesSinceAnalysis++
                     maybeAnalyze()
+                } else {
+                    removeSegment(work.segmentId) // silence or noise
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -141,13 +152,54 @@ class ProcessingBackend(
         }
     }
 
+    /** Two-language mode. Returns false when there was nothing to translate. */
+    private suspend fun translatePair(work: Work, context: List<Segment>): Boolean {
+        val result = when (work) {
+            is Work.Text -> engine.translate(work.text, work.hint, work.pair, context)
+            is Work.Audio -> engine.transcribeAndTranslate(work.wav, work.pair, context)
+        }
+        if (result.transcript.isBlank() && result.translation.isBlank()) return false
+        updateSegment(work.segmentId) {
+            it.copy(
+                original = result.transcript.ifBlank { it.original },
+                language = result.language,
+                translation = result.translation,
+                target = work.pair.targetFor(result.language),
+            )
+        }
+        return true
+    }
+
+    /** Meeting mode: one request translates the sentence into every participant's language. */
+    private suspend fun translateForMeeting(work: Work, targets: Set<Language>, context: List<Segment>): Boolean {
+        val result = when (work) {
+            is Work.Text -> engine.translateForAll(work.text, work.hint, targets, context)
+            is Work.Audio -> engine.transcribeForAll(work.wav, targets, context)
+        }
+        if (result.transcript.isBlank() && result.translations.isEmpty()) return false
+        // The "main" translation is the first language that differs from the spoken one.
+        val main = result.translations.entries.firstOrNull { it.key != result.language }
+        updateSegment(work.segmentId) {
+            it.copy(
+                original = result.transcript.ifBlank { it.original },
+                language = result.language,
+                translation = main?.value ?: result.transcript,
+                target = main?.key ?: result.language,
+                translations = result.translations,
+            )
+        }
+        return true
+    }
+
+    private fun currentTargets(): Set<Language>? = meetingLanguages?.invoke()?.takeIf { it.isNotEmpty() }
+
     /** If the same speaker queued more text while we were busy, translate it all in one request. */
     private fun mergeWithBacklog(first: Work): Work {
         if (first !is Work.Text) return first
         var merged: Work.Text = first
         while (true) {
             val next = queue.tryReceive().getOrNull() ?: break
-            if (next is Work.Text && next.speaker == merged.speaker && next.pair == merged.pair) {
+            if (next is Work.Text && next.speaker == merged.speaker && next.pair == merged.pair && !next.chat && !merged.chat) {
                 removeSegment(next.segmentId)
                 merged = merged.copy(text = merged.text + " " + next.text)
                 updateSegment(merged.segmentId) { it.copy(original = merged.text) }

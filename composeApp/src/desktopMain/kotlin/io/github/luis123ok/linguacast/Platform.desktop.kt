@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.websocket.WebSockets
+import java.util.TimeZone
 
 actual val platformName: String = "Desktop"
 
@@ -14,3 +15,7 @@ actual fun createHttpClient(): HttpClient = HttpClient(CIO) {
         connectTimeoutMillis = 10_000
     }
 }
+
+actual fun currentTimeMillis(): Long = System.currentTimeMillis()
+
+actual fun utcOffsetMinutes(epochMillis: Long): Int = TimeZone.getDefault().getOffset(epochMillis) / 60_000

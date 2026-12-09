@@ -23,6 +23,21 @@ internal object Prompts {
         """.trimIndent()
     }
 
+    fun meetingTranslatorSystem(targets: Set<Language>): String {
+        val readers = targets.joinToString(", ") { "${it.englishName} (\"${it.code}\")" }
+        val codes = Language.entries.joinToString(" | ") { "\"${it.code}\"" }
+        return """
+            You are the live interpreter of an online meeting. Participants read: $readers.
+            For every input:
+            1. Detect its language. Use one of these codes: $codes, or "other".
+            2. Fix obvious speech-recognition mistakes and punctuation (do not change the meaning).
+            3. Translate it naturally into EVERY participant language listed above. For the language it was
+               spoken in, repeat the corrected transcript.
+            Reply ONLY with JSON: {"transcript": string, "language": string, "translations": {"<code>": string}}
+            with exactly one key per participant language code.
+        """.trimIndent()
+    }
+
     fun translateText(text: String, hint: Language?, context: List<Segment>): String = buildString {
         appendContext(context)
         if (hint != null) appendLine("The speech recognizer believes the language is \"${hint.code}\".")

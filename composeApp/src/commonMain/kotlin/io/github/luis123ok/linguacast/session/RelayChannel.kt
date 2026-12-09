@@ -32,7 +32,8 @@ import kotlinx.serialization.json.putJsonObject
  * Android, Desktop and in the browser, and works across any network (no IP addresses, no port forwarding).
  */
 class RelayChannel(parentScope: CoroutineScope, private val httpClient: HttpClient, roomCode: String) {
-    private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
+    // Own lifetime (ended by close()), so a goodbye message can still go out after the screen is gone.
+    private val scope = CoroutineScope(parentScope.coroutineContext.minusKey(Job) + SupervisorJob())
     private val topic = "realtime:linguacast-${RoomCode.normalize(roomCode).lowercase()}"
     private val outbox = Channel<SessionMessage>(capacity = 64)
     private val json = Json { ignoreUnknownKeys = true }
@@ -58,9 +59,19 @@ class RelayChannel(parentScope: CoroutineScope, private val httpClient: HttpClie
         outbox.trySend(message)
     }
 
-    fun close() {
-        outbox.close()
-        scope.cancel()
+    /** Closes the room connection, sending [farewell] first when we are still connected. */
+    fun close(farewell: SessionMessage? = null) {
+        if (farewell != null && _connected.value) {
+            outbox.trySend(farewell)
+            outbox.close()
+            scope.launch {
+                delay(FAREWELL_DELAY_MS)
+                scope.cancel()
+            }
+        } else {
+            outbox.close()
+            scope.cancel()
+        }
     }
 
     private suspend fun connectForever() {
@@ -175,5 +186,6 @@ class RelayChannel(parentScope: CoroutineScope, private val httpClient: HttpClie
         const val EVENT = "session"
         const val FIELD = "m"
         const val HEARTBEAT_MS = 25_000L
+        const val FAREWELL_DELAY_MS = 800L
     }
 }

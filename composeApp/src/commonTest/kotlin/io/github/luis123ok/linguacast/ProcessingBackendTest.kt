@@ -1,6 +1,7 @@
 package io.github.luis123ok.linguacast
 
 import io.github.luis123ok.linguacast.ai.AnalysisLanguage
+import io.github.luis123ok.linguacast.ai.MultiTranslation
 import io.github.luis123ok.linguacast.ai.TranslationEngine
 import io.github.luis123ok.linguacast.ai.TranslationResult
 import io.github.luis123ok.linguacast.ai.stripCodeFences
@@ -83,5 +84,89 @@ class ProcessingBackendTest {
     @Test
     fun codeFencesAreRemovedFromModelOutput() {
         assertEquals("{\"a\":1}", "```json\n{\"a\":1}\n```".stripCodeFences())
+    }
+
+    /** Meeting engine: "translates" by tagging the text with each target language code. */
+    private class FakeMeetingEngine : TranslationEngine {
+        val targetsSeen = mutableListOf<Set<Language>>()
+
+        override suspend fun translate(text: String, hint: Language?, pair: LanguagePair, context: List<Segment>) =
+            TranslationResult(text, hint, text)
+
+        override suspend fun transcribeAndTranslate(wav: ByteArray, pair: LanguagePair, context: List<Segment>) =
+            TranslationResult("", null, "")
+
+        override suspend fun translateForAll(
+            text: String,
+            hint: Language?,
+            targets: Set<Language>,
+            context: List<Segment>,
+        ): MultiTranslation {
+            targetsSeen += targets
+            return MultiTranslation(
+                text,
+                Language.SPANISH,
+                targets.associateWith {
+                    if (it ==
+                        Language.SPANISH
+                    ) {
+                        text
+                    } else {
+                        "${it.code}:$text"
+                    }
+                },
+            )
+        }
+
+        override suspend fun analyze(segments: List<Segment>, outputLanguage: AnalysisLanguage) = Analysis()
+    }
+
+    @Test
+    fun meetingsTranslateIntoEveryParticipantLanguage() = runTest {
+        val engine = FakeMeetingEngine()
+        val backend = ProcessingBackend(this, engine) { AnalysisLanguage.ENGLISH }
+        backend.meetingLanguages = { setOf(Language.SPANISH, Language.JAPANESE, Language.ENGLISH) }
+
+        backend.onUtterance("Ana", "hola", Language.SPANISH)
+        advanceUntilIdle()
+
+        val segment = backend.state.value.segments.single()
+        assertEquals(setOf(Language.SPANISH, Language.JAPANESE, Language.ENGLISH), engine.targetsSeen.single())
+        assertEquals("ja:hola", segment.textFor(Language.JAPANESE))
+        assertEquals("en:hola", segment.textFor(Language.ENGLISH))
+        assertEquals("hola", segment.textFor(Language.SPANISH))
+        backend.close()
+    }
+
+    @Test
+    fun chatMessagesAreTranslatedButNeverMergedWithSpeech() = runTest {
+        val engine = FakeMeetingEngine()
+        val backend = ProcessingBackend(this, engine) { AnalysisLanguage.ENGLISH }
+        backend.meetingLanguages = { setOf(Language.SPANISH, Language.ENGLISH) }
+
+        backend.onUtterance("Ana", "hola", Language.SPANISH)
+        backend.onChat("Ana", "link en el chat")
+        advanceUntilIdle()
+
+        val (speech, chat) = backend.state.value.segments
+        assertEquals(false, speech.isChat)
+        assertTrue(chat.isChat)
+        assertEquals("en:link en el chat", chat.textFor(Language.ENGLISH))
+        assertEquals(2, engine.targetsSeen.size)
+        backend.close()
+    }
+
+    @Test
+    fun theDefaultMeetingTranslationFallsBackToAPair() = runTest {
+        val backend = ProcessingBackend(this, FakeEngine()) { AnalysisLanguage.ENGLISH }
+        backend.meetingLanguages = { setOf(Language.SPANISH, Language.ENGLISH) }
+
+        backend.onUtterance("Ana", "hola", Language.SPANISH)
+        advanceUntilIdle()
+
+        val segment = backend.state.value.segments.single()
+        assertEquals("HOLA", segment.textFor(Language.ENGLISH))
+        assertEquals("hola", segment.textFor(Language.SPANISH))
+        backend.close()
     }
 }

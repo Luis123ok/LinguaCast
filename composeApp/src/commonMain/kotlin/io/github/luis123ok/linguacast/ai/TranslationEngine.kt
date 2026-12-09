@@ -13,6 +13,14 @@ data class TranslationResult(
     val translation: String,
 )
 
+/** Result of translating one utterance into every language of a meeting. */
+data class MultiTranslation(
+    val transcript: String,
+    val language: Language?,
+    /** Translation per participant language; the spoken language maps to the transcript itself. */
+    val translations: Map<Language, String>,
+)
+
 /** Output language for the live analysis panel. */
 enum class AnalysisLanguage(val label: String, val englishName: String) {
     ENGLISH("English", "English"),
@@ -31,6 +39,21 @@ interface TranslationEngine {
     /** Transcribes a short WAV clip, detects its language and translates it in a single call. */
     suspend fun transcribeAndTranslate(wav: ByteArray, pair: LanguagePair, context: List<Segment>): TranslationResult
 
+    /**
+     * Meetings: detects the language of [text] and translates it into all [targets] at once.
+     * The default falls back to a single pair translation, which is enough for the demo engine and tests.
+     */
+    suspend fun translateForAll(text: String, hint: Language?, targets: Set<Language>, context: List<Segment>): MultiTranslation {
+        val pair = pairFor(hint, targets)
+        return translate(text, hint, pair, context).toMulti(pair)
+    }
+
+    /** Meetings: transcribes a WAV clip and translates it into all [targets] at once. */
+    suspend fun transcribeForAll(wav: ByteArray, targets: Set<Language>, context: List<Segment>): MultiTranslation {
+        val pair = pairFor(null, targets)
+        return transcribeAndTranslate(wav, pair, context).toMulti(pair)
+    }
+
     /** Summarizes the conversation and estimates its tone. */
     suspend fun analyze(segments: List<Segment>, outputLanguage: AnalysisLanguage): Analysis
 }
@@ -42,4 +65,19 @@ sealed class EngineException(message: String) : Exception(message) {
     class RateLimited : EngineException("Free-tier limit reached. Waiting a moment before retrying…")
     class Network(detail: String) : EngineException("Network error: $detail")
     class BadResponse(detail: String) : EngineException("Unexpected AI response: $detail")
+}
+
+/** A valid pair built from a language hint and the meeting languages. */
+internal fun pairFor(hint: Language?, targets: Set<Language>): LanguagePair {
+    val first = hint ?: targets.firstOrNull() ?: LanguagePair.DEFAULT.first
+    val second = targets.firstOrNull { it != first } ?: Language.entries.first { it != first }
+    return LanguagePair(first, second)
+}
+
+internal fun TranslationResult.toMulti(pair: LanguagePair): MultiTranslation {
+    val translations = buildMap {
+        put(pair.targetFor(language), translation)
+        if (language != null) put(language, transcript)
+    }
+    return MultiTranslation(transcript, language, translations)
 }

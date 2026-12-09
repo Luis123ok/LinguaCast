@@ -1,5 +1,6 @@
 package io.github.luis123ok.linguacast.session
 
+import io.github.luis123ok.linguacast.model.Language
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,9 @@ interface LiveHost {
     val broadcastIntervalMs: Long get() = 120L
 
     val connectedClients: StateFlow<Int>
+
+    /** Connected participants and the language each one reads. */
+    val participants: StateFlow<Map<String, Language?>> get() = NoParticipants
     val incoming: Flow<SessionMessage>
 
     /** Starts listening. [welcomeMessage] is sent to every device right after it connects. */
@@ -31,3 +35,4 @@ interface LiveHost {
 }
 
 private val NoProblem: StateFlow<String?> = MutableStateFlow(null)
+private val NoParticipants: StateFlow<Map<String, Language?>> = MutableStateFlow(emptyMap())

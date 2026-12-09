@@ -3,10 +3,14 @@ package io.github.luis123ok.linguacast.settings
 import com.russhwolf.settings.Settings
 import io.github.luis123ok.linguacast.ai.AnalysisLanguage
 import io.github.luis123ok.linguacast.ai.GeminiEngine
+import io.github.luis123ok.linguacast.model.Language
 import io.github.luis123ok.linguacast.model.LanguagePair
+import io.github.luis123ok.linguacast.model.ScheduledMeeting
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
 data class UserPreferences(
     val apiKey: String,
@@ -15,6 +19,9 @@ data class UserPreferences(
     val analysisLanguage: AnalysisLanguage,
     val languagePair: LanguagePair,
     val readAloud: Boolean,
+    /** Language this person speaks and reads in meetings. */
+    val myLanguage: Language,
+    val scheduledMeetings: List<ScheduledMeeting>,
 )
 
 /**
@@ -32,6 +39,10 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
             } ?: AnalysisLanguage.ENGLISH,
             languagePair = LanguagePair.decode(settings.getString(KEY_PAIR, "")) ?: LanguagePair.DEFAULT,
             readAloud = settings.getBoolean(KEY_READ_ALOUD, true),
+            myLanguage = Language.fromCode(settings.getString(KEY_MY_LANGUAGE, "")) ?: LanguagePair.DEFAULT.first,
+            scheduledMeetings = runCatching {
+                json.decodeFromString(scheduledSerializer, settings.getString(KEY_SCHEDULED, "[]"))
+            }.getOrDefault(emptyList()),
         ),
     )
     val preferences: StateFlow<UserPreferences> = _preferences.asStateFlow()
@@ -51,6 +62,8 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         settings.putString(KEY_ANALYSIS_LANGUAGE, updated.analysisLanguage.name)
         settings.putString(KEY_PAIR, updated.languagePair.encode())
         settings.putBoolean(KEY_READ_ALOUD, updated.readAloud)
+        settings.putString(KEY_MY_LANGUAGE, updated.myLanguage.code)
+        settings.putString(KEY_SCHEDULED, json.encodeToString(scheduledSerializer, updated.scheduledMeetings.sortedBy { it.startMillis }))
         _preferences.value = updated
     }
 
@@ -61,5 +74,9 @@ class AppSettings(private val settings: Settings, defaultDeviceName: String, def
         const val KEY_ANALYSIS_LANGUAGE = "analysis_language"
         const val KEY_PAIR = "language_pair"
         const val KEY_READ_ALOUD = "read_aloud"
+        const val KEY_MY_LANGUAGE = "my_language"
+        const val KEY_SCHEDULED = "scheduled_meetings"
+        val json = Json { ignoreUnknownKeys = true }
+        val scheduledSerializer = ListSerializer(ScheduledMeeting.serializer())
     }
 }

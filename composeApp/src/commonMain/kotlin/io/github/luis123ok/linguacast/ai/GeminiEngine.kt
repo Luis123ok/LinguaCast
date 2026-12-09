@@ -53,6 +53,22 @@ class GeminiEngine(
         return parseTranslation(raw, fallbackTranscript = "")
     }
 
+    override suspend fun translateForAll(text: String, hint: Language?, targets: Set<Language>, context: List<Segment>): MultiTranslation {
+        val prompt = Prompts.translateText(text, hint, context.takeLast(CONTEXT_SIZE))
+        val raw = generate(Prompts.meetingTranslatorSystem(targets), listOf(Part(text = prompt)))
+        return parseMulti(raw, fallbackTranscript = text, targets)
+    }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    override suspend fun transcribeForAll(wav: ByteArray, targets: Set<Language>, context: List<Segment>): MultiTranslation {
+        val parts = listOf(
+            Part(text = Prompts.transcribeAudio(context.takeLast(CONTEXT_SIZE))),
+            Part(inlineData = InlineData(mimeType = "audio/wav", data = Base64.encode(wav))),
+        )
+        val raw = generate(Prompts.meetingTranslatorSystem(targets), parts)
+        return parseMulti(raw, fallbackTranscript = "", targets)
+    }
+
     override suspend fun analyze(segments: List<Segment>, outputLanguage: AnalysisLanguage): Analysis {
         val raw = generate(
             system = Prompts.analysisSystem(outputLanguage),
@@ -78,6 +94,18 @@ class GeminiEngine(
             language = Language.fromCode(parsed.language),
             translation = parsed.translation.trim(),
         )
+    }
+
+    private fun parseMulti(raw: String, fallbackTranscript: String, targets: Set<Language>): MultiTranslation {
+        val parsed = decode<MultiTranslationJson>(raw)
+        val transcript = parsed.transcript.ifBlank { fallbackTranscript }.trim()
+        val language = Language.fromCode(parsed.language)
+        val translations = parsed.translations
+            .mapNotNull { (code, text) -> Language.fromCode(code)?.let { it to text.trim() } }
+            .filter { (lang, text) -> lang in targets && text.isNotEmpty() }
+            .toMap()
+            .let { if (language != null && transcript.isNotEmpty()) it + (language to transcript) else it }
+        return MultiTranslation(transcript, language, translations)
     }
 
     private inline fun <reified T> decode(raw: String): T = try {

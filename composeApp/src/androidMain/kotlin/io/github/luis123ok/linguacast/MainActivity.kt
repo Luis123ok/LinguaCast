@@ -1,6 +1,7 @@
 package io.github.luis123ok.linguacast
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -12,7 +13,13 @@ import io.github.luis123ok.linguacast.speech.AndroidTextToSpeaker
 
 class MainActivity : ComponentActivity() {
 
-    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private var onMicResult: (Boolean) -> Unit = {}
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        onMicResult(granted)
+        onMicResult = {}
+    }
+
+    private fun hasMic(): Boolean = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -23,6 +30,15 @@ class MainActivity : ComponentActivity() {
                 AndroidSpeechInput(applicationContext, scope) { micPermission.launch(Manifest.permission.RECORD_AUDIO) }
             },
             textToSpeakerFactory = { AndroidTextToSpeaker(applicationContext) },
+            hasMicrophonePermission = ::hasMic,
+            requestMicrophonePermission = { onResult ->
+                if (hasMic()) {
+                    onResult(true)
+                } else {
+                    onMicResult = onResult
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
         )
 
         setContent {

@@ -1,6 +1,7 @@
 package io.github.luis123ok.linguacast.session
 
 import io.github.luis123ok.linguacast.model.Language
+import io.github.luis123ok.linguacast.model.Participant
 import io.github.luis123ok.linguacast.model.TranscriptState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -16,22 +17,34 @@ sealed interface SessionMessage {
     /** Client → host: first message after connecting. */
     @Serializable
     @SerialName("hello")
-    data class Hello(val deviceName: String) : SessionMessage
+    data class Hello(val deviceName: String, val language: Language? = null) : SessionMessage
+
+    /** Client → host: this participant left the meeting. */
+    @Serializable
+    @SerialName("bye")
+    data class Bye(val deviceName: String) : SessionMessage
 
     /** Client → host: words being spoken right now. */
     @Serializable
     @SerialName("partial")
     data class Partial(val speaker: String, val text: String) : SessionMessage
 
-    /** Client → host: a finished utterance to translate. */
+    /** Client → host: a finished utterance (or a typed chat message when [chat] is true) to translate. */
     @Serializable
     @SerialName("utterance")
-    data class Utterance(val speaker: String, val text: String, val languageHint: Language? = null) : SessionMessage
+    data class Utterance(val speaker: String, val text: String, val languageHint: Language? = null, val chat: Boolean = false) :
+        SessionMessage
 
     /** Host → clients: the full, authoritative conversation state. */
     @Serializable
     @SerialName("state")
-    data class StateSync(val hostName: String, val connectedDevices: Int, val state: TranscriptState) : SessionMessage
+    data class StateSync(
+        val hostName: String,
+        val connectedDevices: Int,
+        val state: TranscriptState,
+        val meetingName: String = "",
+        val participants: List<Participant> = emptyList(),
+    ) : SessionMessage
 
     /** Client → host: ask the host to clear the conversation. */
     @Serializable

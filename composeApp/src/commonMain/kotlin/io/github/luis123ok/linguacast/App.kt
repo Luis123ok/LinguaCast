@@ -13,6 +13,7 @@ import io.github.luis123ok.linguacast.ai.DemoEngine
 import io.github.luis123ok.linguacast.ai.GeminiEngine
 import io.github.luis123ok.linguacast.model.LanguagePair
 import io.github.luis123ok.linguacast.session.HostBackend
+import io.github.luis123ok.linguacast.session.MeetingLink
 import io.github.luis123ok.linguacast.session.ProcessingBackend
 import io.github.luis123ok.linguacast.session.RelayConfig
 import io.github.luis123ok.linguacast.session.RelayLiveHost
@@ -22,19 +23,35 @@ import io.github.luis123ok.linguacast.settings.AppSettings
 import io.github.luis123ok.linguacast.speech.DemoSpeechInput
 import io.github.luis123ok.linguacast.ui.conversation.ConversationController
 import io.github.luis123ok.linguacast.ui.conversation.ConversationScreen
-import io.github.luis123ok.linguacast.ui.home.HomeScreen
+import io.github.luis123ok.linguacast.ui.home.HomeTab
+import io.github.luis123ok.linguacast.ui.home.MainScreen
+import io.github.luis123ok.linguacast.ui.home.MainTab
+import io.github.luis123ok.linguacast.ui.home.MeetingsTab
+import io.github.luis123ok.linguacast.ui.home.TranslatorTab
 import io.github.luis123ok.linguacast.ui.live.LiveController
 import io.github.luis123ok.linguacast.ui.live.LiveMode
 import io.github.luis123ok.linguacast.ui.live.LiveScreen
+import io.github.luis123ok.linguacast.ui.meeting.MeetingController
+import io.github.luis123ok.linguacast.ui.meeting.MeetingEntry
+import io.github.luis123ok.linguacast.ui.meeting.MeetingRoomScreen
+import io.github.luis123ok.linguacast.ui.meeting.MeetingSetupScreen
+import io.github.luis123ok.linguacast.ui.meeting.ScheduleMeetingScreen
 import io.github.luis123ok.linguacast.ui.settings.SettingsScreen
 import io.github.luis123ok.linguacast.ui.theme.LinguaCastTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.random.Random
 
 private sealed interface Screen {
-    data object Home : Screen
+    data class Main(val tab: MainTab = MainTab.HOME) : Screen
     data object Settings : Screen
     data object Conversation : Screen
-    data class Live(val mode: LiveMode, val roomCode: String = "") : Screen
+    data class Live(val mode: LiveMode) : Screen
+    data object Schedule : Screen
+
+    /** Lobby before a meeting: host (new code) or guest (code from a link or typed). */
+    data class MeetingSetup(val isHost: Boolean, val code: String = "", val title: String = "", val scheduledStart: Long? = null) : Screen
+
+    data class MeetingRoom(val isHost: Boolean, val entry: MeetingEntry) : Screen
 }
 
 /**
@@ -57,30 +74,145 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
     val gemini = remember {
         GeminiEngine(httpClient, apiKey = { settings.current.apiKey }, model = { settings.current.model })
     }
-    // A shared meeting link opens the meeting directly; otherwise the app starts on the home screen.
+    // A shared meeting link opens the meeting lobby directly; otherwise the app starts on the home tab.
     var screen by remember {
-        val initialRoom = services.initialRoomCode?.let(RoomCode::parse)
-        mutableStateOf(if (initialRoom != null) Screen.Live(LiveMode.MEETING_JOIN, roomCode = initialRoom) else Screen.Home)
+        val link = services.initialRoomCode?.let(MeetingLink::parse)
+        mutableStateOf<Screen>(
+            if (link != null) {
+                Screen.MeetingSetup(isHost = false, code = link.code, title = link.title, scheduledStart = link.startMillis)
+            } else {
+                Screen.Main()
+            },
+        )
     }
-    val goHome = { screen = Screen.Home }
+    var lastTab by remember { mutableStateOf(MainTab.HOME) }
+    val goMain = { screen = Screen.Main(lastTab) }
 
-    backHandler(screen != Screen.Home, goHome)
+    backHandler(screen !is Screen.Main, goMain)
 
     LinguaCastTheme(preloadScriptFonts = platformName == "Web") {
         when (val current = screen) {
-            Screen.Home -> HomeScreen(
-                platformName = platformName,
-                hasApiKey = preferences.apiKey.isNotBlank(),
-                meetingsAvailable = RelayConfig.isConfigured,
-                onStartMeeting = { screen = Screen.Live(LiveMode.MEETING_HOST, roomCode = RoomCode.generate()) },
-                onJoinMeeting = { code -> screen = Screen.Live(LiveMode.MEETING_JOIN, roomCode = code) },
-                onSolo = { screen = Screen.Live(LiveMode.SOLO) },
-                onConversation = { screen = Screen.Conversation },
-                onDemo = { screen = Screen.Live(LiveMode.DEMO) },
+            is Screen.Main -> MainScreen(
+                tab = current.tab,
+                onTabChange = {
+                    lastTab = it
+                    screen = Screen.Main(it)
+                },
                 onSettings = { screen = Screen.Settings },
+                homeTab = {
+                    HomeTab(
+                        platformName = platformName,
+                        hasApiKey = preferences.apiKey.isNotBlank(),
+                        onTranslator = {
+                            lastTab = MainTab.TRANSLATOR
+                            screen = Screen.Main(MainTab.TRANSLATOR)
+                        },
+                        onMeetings = {
+                            lastTab = MainTab.MEETINGS
+                            screen = Screen.Main(MainTab.MEETINGS)
+                        },
+                        onDemo = { screen = Screen.Live(LiveMode.DEMO) },
+                        onSettings = { screen = Screen.Settings },
+                    )
+                },
+                translatorTab = {
+                    TranslatorTab(
+                        pair = preferences.languagePair,
+                        hasApiKey = preferences.apiKey.isNotBlank(),
+                        onPairChange = { pair -> settings.update { it.copy(languagePair = pair) } },
+                        onRealTime = { screen = Screen.Conversation },
+                        onTurnByTurn = { screen = Screen.Live(LiveMode.SOLO) },
+                        onDemo = { screen = Screen.Live(LiveMode.DEMO) },
+                        onSettings = { screen = Screen.Settings },
+                    )
+                },
+                meetingsTab = {
+                    MeetingsTab(
+                        available = RelayConfig.isConfigured,
+                        hasApiKey = preferences.apiKey.isNotBlank(),
+                        scheduled = preferences.scheduledMeetings,
+                        onStart = { screen = Screen.MeetingSetup(isHost = true, code = RoomCode.generate(), title = "My meeting") },
+                        onJoin = { screen = Screen.MeetingSetup(isHost = false) },
+                        onSchedule = { screen = Screen.Schedule },
+                        onStartScheduled = { meeting ->
+                            screen = Screen.MeetingSetup(isHost = true, code = meeting.code, title = meeting.title)
+                        },
+                        onRemoveScheduled = { meeting ->
+                            settings.update { prefs -> prefs.copy(scheduledMeetings = prefs.scheduledMeetings - meeting) }
+                        },
+                        onSettings = { screen = Screen.Settings },
+                    )
+                },
             )
 
-            Screen.Settings -> SettingsScreen(settings, onBack = goHome)
+            Screen.Settings -> SettingsScreen(settings, onBack = goMain)
+
+            Screen.Schedule -> ScheduleMeetingScreen(
+                onBack = goMain,
+                onScheduled = { meeting ->
+                    settings.update { it.copy(scheduledMeetings = it.scheduledMeetings + meeting) }
+                    lastTab = MainTab.MEETINGS
+                    screen = Screen.Main(MainTab.MEETINGS)
+                },
+            )
+
+            is Screen.MeetingSetup -> MeetingSetupScreen(
+                isHost = current.isHost,
+                initialCode = current.code,
+                initialTitle = current.title,
+                scheduledStart = current.scheduledStart,
+                initialName = preferences.deviceName,
+                initialLanguage = preferences.myLanguage,
+                hasMicrophone = services.hasMicrophonePermission,
+                requestMicrophone = services.requestMicrophonePermission,
+                onBack = goMain,
+                onEnter = { entry ->
+                    settings.update { it.copy(deviceName = entry.name, myLanguage = entry.language) }
+                    screen = Screen.MeetingRoom(current.isHost, entry)
+                },
+            )
+
+            is Screen.MeetingRoom -> {
+                val scope = rememberCoroutineScope()
+                val controller = remember(current) {
+                    val entry = current.entry
+                    val language = MutableStateFlow(entry.language)
+                    val backend = if (current.isHost) {
+                        HostBackend(
+                            parentScope = scope,
+                            processing = ProcessingBackend(scope, gemini) { settings.current.analysisLanguage },
+                            host = RelayLiveHost(scope, httpClient, entry.code),
+                            hostName = entry.name,
+                            hostLanguage = language,
+                            meetingTitle = entry.title.ifBlank { "LinguaCast meeting" },
+                        )
+                    } else {
+                        RoomRemoteBackend(
+                            parentScope = scope,
+                            httpClient = httpClient,
+                            code = entry.code,
+                            deviceName = entry.name,
+                            // Desktop records audio: with an API key it transcribes locally and sends text.
+                            transcriber = gemini.takeIf { settings.current.apiKey.isNotBlank() },
+                            language = language,
+                        )
+                    }
+                    MeetingController(
+                        scope = scope,
+                        backend = backend,
+                        speech = services.speechInputFactory(scope),
+                        myName = entry.name,
+                        language = language,
+                        isHost = current.isHost,
+                        code = entry.code,
+                        voice = services.textToSpeakerFactory(),
+                        readAloudInitially = false,
+                        onLanguageChanged = { lang -> settings.update { it.copy(myLanguage = lang) } },
+                    )
+                }
+                DisposableEffect(controller) { onDispose { controller.dispose() } }
+                MeetingRoomScreen(controller, onLeave = goMain)
+            }
 
             Screen.Conversation -> {
                 val scope = rememberCoroutineScope()
@@ -94,7 +226,7 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                     }
                 }
                 DisposableEffect(controller) { onDispose { controller.dispose() } }
-                ConversationScreen(controller, flipByDefault = platformName == "Android", onBack = goHome)
+                ConversationScreen(controller, flipByDefault = platformName == "Android", onBack = goMain)
             }
 
             is Screen.Live -> {
@@ -102,32 +234,19 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                 val controller = remember(current) {
                     val analysisLanguage = { settings.current.analysisLanguage }
                     val languagePair = { settings.current.languagePair }
-                    val backend = when (current.mode) {
-                        LiveMode.SOLO -> ProcessingBackend(scope, gemini, languagePair, analysisLanguage)
-                        LiveMode.DEMO -> ProcessingBackend(scope, DemoEngine(), analysisLanguage = analysisLanguage)
-                        LiveMode.MEETING_HOST -> HostBackend(
-                            parentScope = scope,
-                            processing = ProcessingBackend(scope, gemini, languagePair, analysisLanguage),
-                            host = RelayLiveHost(scope, httpClient, current.roomCode),
-                            hostName = settings.current.deviceName,
-                        )
-                        LiveMode.MEETING_JOIN -> RoomRemoteBackend(
-                            parentScope = scope,
-                            httpClient = httpClient,
-                            code = current.roomCode,
-                            deviceName = settings.current.deviceName,
-                            // Desktop records audio: with an API key it transcribes locally and sends text.
-                            transcriber = gemini.takeIf { settings.current.apiKey.isNotBlank() },
-                        )
+                    val demo = current.mode == LiveMode.DEMO
+                    val backend = if (demo) {
+                        ProcessingBackend(scope, DemoEngine(), analysisLanguage = analysisLanguage)
+                    } else {
+                        ProcessingBackend(scope, gemini, languagePair, analysisLanguage)
                     }
-                    val speech = if (current.mode == LiveMode.DEMO) DemoSpeechInput(scope) else services.speechInputFactory(scope)
                     LiveController(
                         scope = scope,
                         mode = current.mode,
                         backend = backend,
-                        speech = speech,
+                        speech = if (demo) DemoSpeechInput(scope) else services.speechInputFactory(scope),
                         speakerName = { settings.current.deviceName },
-                        initialPair = if (current.mode == LiveMode.DEMO) LanguagePair.DEFAULT else settings.current.languagePair,
+                        initialPair = if (demo) LanguagePair.DEFAULT else settings.current.languagePair,
                         onPairChanged = { pair -> settings.update { it.copy(languagePair = pair) } },
                         voice = services.textToSpeakerFactory(),
                         readAloudInitially = settings.current.readAloud,
@@ -135,7 +254,7 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                     )
                 }
                 DisposableEffect(controller) { onDispose { controller.dispose() } }
-                LiveScreen(controller, onBack = goHome)
+                LiveScreen(controller, onBack = goMain)
             }
         }
     }

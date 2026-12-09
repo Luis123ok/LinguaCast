@@ -1,5 +1,6 @@
 package io.github.luis123ok.linguacast.session
 
+import io.github.luis123ok.linguacast.model.Language
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -25,12 +26,16 @@ class RelayLiveHost(parentScope: CoroutineScope, httpClient: HttpClient, code: S
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
     private val channel = RelayChannel(scope, httpClient, code)
     private val lastSeen = mutableMapOf<String, TimeSource.Monotonic.ValueTimeMark>()
+    private val languages = mutableMapOf<String, Language?>()
     private var welcomeMessage: () -> SessionMessage? = { null }
 
     override val roomCode: String = RoomCode.normalize(code)
     override val shareLink: String = RelayConfig.shareLink(roomCode)
     override val problem: StateFlow<String?> = channel.problem
     override val broadcastIntervalMs: Long = 400L
+
+    private val _participants = MutableStateFlow<Map<String, Language?>>(emptyMap())
+    override val participants: StateFlow<Map<String, Language?>> = _participants.asStateFlow()
 
     private val _connectedClients = MutableStateFlow(0)
     override val connectedClients: StateFlow<Int> = _connectedClients.asStateFlow()
@@ -46,8 +51,14 @@ class RelayLiveHost(parentScope: CoroutineScope, httpClient: HttpClient, code: S
                     is SessionMessage.StateSync -> Unit // only the host sends these
                     is SessionMessage.Hello -> {
                         val isNew = message.deviceName !in lastSeen
+                        languages[message.deviceName] = message.language
                         markSeen(message.deviceName)
                         if (isNew) channel.send(welcomeMessage())
+                    }
+                    is SessionMessage.Bye -> {
+                        lastSeen.remove(message.deviceName)
+                        languages.remove(message.deviceName)
+                        publish()
                     }
                     is SessionMessage.Partial -> {
                         markSeen(message.speaker)
@@ -66,7 +77,8 @@ class RelayLiveHost(parentScope: CoroutineScope, httpClient: HttpClient, code: S
             while (true) {
                 delay(5.seconds)
                 lastSeen.entries.removeAll { it.value.elapsedNow() > PARTICIPANT_TIMEOUT }
-                _connectedClients.value = lastSeen.size
+                languages.keys.retainAll(lastSeen.keys)
+                publish()
             }
         }
     }
@@ -88,7 +100,12 @@ class RelayLiveHost(parentScope: CoroutineScope, httpClient: HttpClient, code: S
 
     private fun markSeen(device: String) {
         lastSeen[device] = TimeSource.Monotonic.markNow()
+        publish()
+    }
+
+    private fun publish() {
         _connectedClients.value = lastSeen.size
+        _participants.value = lastSeen.keys.associateWith { languages[it] }
     }
 
     private companion object {

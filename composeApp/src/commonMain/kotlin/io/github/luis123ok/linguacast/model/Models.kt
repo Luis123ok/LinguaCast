@@ -83,9 +83,29 @@ data class Segment(
     val failed: Boolean = false,
     /** Language the translation is written in. */
     val target: Language? = null,
+    /** Meetings: the same sentence in every participant's language. */
+    val translations: Map<Language, String> = emptyMap(),
+    /** True for a typed chat message, false for speech. */
+    val isChat: Boolean = false,
 ) {
-    val isPending: Boolean get() = translation == null && !failed
+    val isPending: Boolean get() = translation == null && translations.isEmpty() && !failed
+
+    /** What a reader of [language] should see: their own translation, the original if it is theirs, or the main translation. */
+    fun textFor(language: Language?): String? = when {
+        language != null && language == this.language -> original
+        language != null && language in translations -> translations[language]
+        else -> translation
+    }
 }
+
+/** Someone in an online meeting. */
+@Serializable
+data class Participant(
+    val name: String,
+    /** Language this person reads and speaks in; captions are translated into it. */
+    val language: Language? = null,
+    val isHost: Boolean = false,
+)
 
 /** Live analysis of the whole conversation so far. */
 @Serializable

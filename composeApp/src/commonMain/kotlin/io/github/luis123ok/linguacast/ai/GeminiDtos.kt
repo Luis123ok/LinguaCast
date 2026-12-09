@@ -34,6 +34,14 @@ internal data class Candidate(val content: Content? = null)
 @Serializable
 internal data class TranslationJson(val transcript: String = "", val language: String = "", val translation: String = "")
 
+/** JSON the model is asked to return when translating for a whole meeting. */
+@Serializable
+internal data class MultiTranslationJson(
+    val transcript: String = "",
+    val language: String = "",
+    val translations: Map<String, String> = emptyMap(),
+)
+
 /** JSON the model is asked to return for the analysis panel. */
 @Serializable
 internal data class AnalysisJson(

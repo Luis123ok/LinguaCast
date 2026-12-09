@@ -3,6 +3,7 @@ package io.github.luis123ok.linguacast.session
 import io.github.luis123ok.linguacast.ai.TranslationEngine
 import io.github.luis123ok.linguacast.model.Language
 import io.github.luis123ok.linguacast.model.LanguagePair
+import io.github.luis123ok.linguacast.model.Participant
 import io.github.luis123ok.linguacast.model.TranscriptState
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
@@ -30,6 +31,8 @@ class RoomRemoteBackend(
     private val deviceName: String,
     /** Optional: lets devices that record raw audio (Desktop) transcribe locally and send text. */
     private val transcriber: TranslationEngine? = null,
+    /** Language this participant reads; the host translates the meeting into it. */
+    private val language: StateFlow<Language?> = MutableStateFlow(null),
 ) : TranscriptBackend {
 
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
@@ -38,6 +41,12 @@ class RoomRemoteBackend(
 
     private val _state = MutableStateFlow(TranscriptState())
     override val state: StateFlow<TranscriptState> = _state.asStateFlow()
+
+    private val _participants = MutableStateFlow<List<Participant>>(emptyList())
+    override val participants: StateFlow<List<Participant>> = _participants.asStateFlow()
+
+    private val _meetingName = MutableStateFlow("")
+    override val meetingName: StateFlow<String> = _meetingName.asStateFlow()
 
     private val hostName = MutableStateFlow<String?>(null)
     private val devices = MutableStateFlow(0)
@@ -55,19 +64,21 @@ class RoomRemoteBackend(
                     _state.value = message.state
                     hostName.value = message.hostName
                     devices.value = message.connectedDevices
+                    _meetingName.value = message.meetingName
+                    _participants.value = message.participants
                 }
             }
         }
-        // Say hello on connect and every few seconds, so the host knows we are still here.
+        // Say hello on connect, when our language changes and every few seconds, so the host knows we are still here.
         scope.launch {
-            channel.connected.collect { connected ->
-                if (connected) channel.send(SessionMessage.Hello(deviceName))
+            combine(channel.connected, language) { connected, _ -> connected }.collect { connected ->
+                if (connected) sayHello()
             }
         }
         scope.launch {
             while (true) {
                 delay(HELLO_INTERVAL_MS)
-                if (channel.connected.value) channel.send(SessionMessage.Hello(deviceName))
+                if (channel.connected.value) sayHello()
             }
         }
         scope.launch {
@@ -121,6 +132,11 @@ class RoomRemoteBackend(
         channel.send(SessionMessage.Utterance(speaker, text.trim(), languageHint))
     }
 
+    override fun onChat(sender: String, text: String) {
+        if (text.isBlank()) return
+        channel.send(SessionMessage.Utterance(sender, text.trim(), languageHint = null, chat = true))
+    }
+
     override fun onAudio(speaker: String, wav: ByteArray) {
         val engine = transcriber ?: run {
             _state.update { it.copy(error = "Add a Gemini API key in Settings to speak from this device in a meeting.") }
@@ -129,7 +145,7 @@ class RoomRemoteBackend(
         scope.launch {
             try {
                 val result = engine.transcribeAndTranslate(wav, LanguagePair.DEFAULT, emptyList())
-                onUtterance(speaker, result.transcript, result.language)
+                onUtterance(speaker, result.transcript, result.language ?: language.value)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -143,9 +159,11 @@ class RoomRemoteBackend(
     }
 
     override fun close() {
-        channel.close()
+        channel.close(farewell = SessionMessage.Bye(deviceName))
         scope.cancel()
     }
+
+    private fun sayHello() = channel.send(SessionMessage.Hello(deviceName, language.value))
 
     private companion object {
         const val HELLO_INTERVAL_MS = 15_000L
