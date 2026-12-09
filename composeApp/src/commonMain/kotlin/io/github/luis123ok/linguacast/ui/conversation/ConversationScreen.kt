@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -47,10 +46,6 @@ import io.github.luis123ok.linguacast.model.Language
 import io.github.luis123ok.linguacast.model.TranscriptState
 import io.github.luis123ok.linguacast.ui.components.LanguageDropdown
 import io.github.luis123ok.linguacast.ui.components.MicButton
-import io.github.luis123ok.linguacast.ui.components.TutorialOverlay
-import io.github.luis123ok.linguacast.ui.components.TutorialStep
-import io.github.luis123ok.linguacast.ui.components.rememberTutorialState
-import io.github.luis123ok.linguacast.ui.components.tutorialTarget
 
 /**
  * Face-to-face mode. Put the phone flat on a table between two people:
@@ -58,13 +53,7 @@ import io.github.luis123ok.linguacast.ui.components.tutorialTarget
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConversationScreen(
-    controller: ConversationController,
-    flipByDefault: Boolean,
-    onBack: () -> Unit,
-    showTutorial: Boolean = false,
-    onTutorialSeen: () -> Unit = {},
-) {
+fun ConversationScreen(controller: ConversationController, flipByDefault: Boolean, onBack: () -> Unit) {
     val state by controller.backend.state.collectAsState()
     val languages by controller.languages.collectAsState()
     val activeSide by controller.activeSide.collectAsState()
@@ -72,7 +61,6 @@ fun ConversationScreen(
     val speechError by controller.speechError.collectAsState()
     val readAloud by controller.readAloud.collectAsState()
     var flipped by remember { mutableStateOf(flipByDefault) }
-    val tutorial = rememberTutorialState(TurnsTutorial, showAtStart = showTutorial)
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
@@ -83,20 +71,16 @@ fun ConversationScreen(
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                     },
                     actions = {
-                        IconButton(onClick = tutorial::start) {
-                            Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "How to use this screen")
-                        }
                         IconToggleButton(
                             checked = readAloud,
                             onCheckedChange = { controller.toggleReadAloud() },
-                            modifier = Modifier.tutorialTarget(tutorial, "voice"),
                         ) {
                             Icon(
                                 if (readAloud) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
                                 contentDescription = if (readAloud) "Read aloud is on" else "Read aloud is off",
                             )
                         }
-                        IconButton(onClick = { flipped = !flipped }, modifier = Modifier.tutorialTarget(tutorial, "flip")) {
+                        IconButton(onClick = { flipped = !flipped }) {
                             Icon(Icons.Filled.ScreenRotation, contentDescription = "Flip top half")
                         }
                         IconButton(onClick = controller::swapLanguages) {
@@ -116,11 +100,9 @@ fun ConversationScreen(
                     onMic = { controller.toggleMic(Side.FAR) },
                     onChangeLanguage = { controller.setLanguage(Side.FAR, it) },
                     background = MaterialTheme.colorScheme.secondaryContainer,
-                    micModifier = Modifier.tutorialTarget(tutorial, "farMic"),
                     modifier = Modifier
                         .weight(1f)
-                        .then(if (flipped) Modifier.rotate(180f) else Modifier)
-                        .tutorialTarget(tutorial, "farText"),
+                        .then(if (flipped) Modifier.rotate(180f) else Modifier),
                 )
                 HorizontalDivider(thickness = 2.dp)
                 HalfPanel(
@@ -131,7 +113,6 @@ fun ConversationScreen(
                     onMic = { controller.toggleMic(Side.NEAR) },
                     onChangeLanguage = { controller.setLanguage(Side.NEAR, it) },
                     background = MaterialTheme.colorScheme.primaryContainer,
-                    micModifier = Modifier.tutorialTarget(tutorial, "nearMic"),
                     modifier = Modifier.weight(1f),
                 )
                 (speechError ?: state.error)?.let {
@@ -139,22 +120,8 @@ fun ConversationScreen(
                 }
             }
         }
-        TutorialOverlay(tutorial, onFinished = onTutorialSeen)
     }
 }
-
-/** Guided tour of the turn-by-turn conversation: each step circles one control. */
-private val TurnsTutorial = listOf(
-    TutorialStep("nearMic", "Your turn", "Tap your microphone and speak in your language. Tap again (or just pause) when you finish."),
-    TutorialStep(
-        "farText",
-        "The other person reads it",
-        "Your words appear translated on this half, facing the person across the table — and the voice reads them aloud.",
-    ),
-    TutorialStep("farMic", "Their turn", "Now the other person taps this microphone and answers in their own language."),
-    TutorialStep("voice", "Voice", "Turn the spoken translation on or off."),
-    TutorialStep("flip", "Side by side?", "If you sit next to each other, flip the top half so it isn't upside down."),
-)
 
 /** One person's half: shows what the OTHER person said, translated into this person's language. */
 @Composable
@@ -167,7 +134,6 @@ private fun HalfPanel(
     onChangeLanguage: (Language) -> Unit,
     background: Color,
     modifier: Modifier = Modifier,
-    micModifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     val lines = state.segments.takeLast(MAX_LINES)
@@ -209,7 +175,7 @@ private fun HalfPanel(
                 Text(it, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.outline)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                MicButton(isListening = listening, onClick = onMic, size = 64.dp, modifier = micModifier)
+                MicButton(isListening = listening, onClick = onMic, size = 64.dp)
                 Text(
                     if (listening) language.listeningLabel else language.tapToSpeakLabel,
                     style = MaterialTheme.typography.bodyLarge,

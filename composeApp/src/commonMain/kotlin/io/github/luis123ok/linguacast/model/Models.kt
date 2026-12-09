@@ -31,7 +31,13 @@ enum class Language(
     ;
 
     companion object {
-        fun fromCode(code: String?): Language? = entries.firstOrNull { it.code.equals(code?.trim(), ignoreCase = true) }
+        /** Accepts "es", "es-PE", "Spanish" or "Español": AI replies are not always strict about the format. */
+        fun fromCode(code: String?): Language? {
+            val value = code?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+            val base = value.substringBefore('-').substringBefore('_')
+            return entries.firstOrNull { it.code == base }
+                ?: entries.firstOrNull { it.englishName.lowercase() == value || it.displayName.lowercase() == value }
+        }
     }
 }
 

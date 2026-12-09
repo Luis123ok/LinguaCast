@@ -224,13 +224,7 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                     }
                 }
                 DisposableEffect(controller) { onDispose { controller.dispose() } }
-                ConversationScreen(
-                    controller,
-                    flipByDefault = platformName == "Android",
-                    onBack = goMain,
-                    showTutorial = TOUR_TURNS !in preferences.tutorialsSeen,
-                    onTutorialSeen = { settings.update { it.copy(tutorialsSeen = it.tutorialsSeen + TOUR_TURNS) } },
-                )
+                ConversationScreen(controller, flipByDefault = platformName == "Android", onBack = goMain)
             }
 
             is Screen.Live -> {
@@ -258,16 +252,8 @@ fun App(services: PlatformServices, backHandler: @Composable (enabled: Boolean, 
                     )
                 }
                 DisposableEffect(controller) { onDispose { controller.dispose() } }
-                LiveScreen(
-                    controller,
-                    onBack = goMain,
-                    showTutorial = current.mode == LiveMode.SOLO && TOUR_LIVE !in preferences.tutorialsSeen,
-                    onTutorialSeen = { settings.update { it.copy(tutorialsSeen = it.tutorialsSeen + TOUR_LIVE) } },
-                )
+                LiveScreen(controller, onBack = goMain)
             }
         }
     }
 }
-
-private const val TOUR_LIVE = "live"
-private const val TOUR_TURNS = "turns"
