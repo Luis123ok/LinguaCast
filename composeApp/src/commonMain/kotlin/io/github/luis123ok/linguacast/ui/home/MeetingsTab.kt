@@ -51,7 +51,7 @@ fun MeetingsTab(
     onSchedule: () -> Unit,
     onStartScheduled: (ScheduledMeeting) -> Unit,
     onRemoveScheduled: (ScheduledMeeting) -> Unit,
-    onSettings: () -> Unit,
+    onSaveApiKey: (String) -> Unit,
 ) {
     Text(
         "Calls where everyone speaks their own language and reads the others translated, with subtitles and chat.",
@@ -78,7 +78,7 @@ fun MeetingsTab(
         onSchedule,
         enabled = hasApiKey,
     )
-    if (!hasApiKey) ApiKeyCard(onSettings)
+    if (!hasApiKey) ApiKeyCard(onSaveApiKey)
 
     var now by remember { mutableLongStateOf(currentTimeMillis()) }
     LaunchedEffect(Unit) {

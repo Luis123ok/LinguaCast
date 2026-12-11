@@ -10,18 +10,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 /** A big tappable card that opens one way of using the app. */
@@ -49,19 +57,36 @@ internal fun ModeCard(
     }
 }
 
+/**
+ * Shown only when the app was built without a Gemini key (e.g. the public Web version):
+ * the key is pasted right here and stays on this device. Android and Desktop builds ship with one.
+ */
 @Composable
-internal fun ApiKeyCard(onSettings: () -> Unit) {
+internal fun ApiKeyCard(onSave: (String) -> Unit) {
+    var key by remember { mutableStateOf("") }
+    val uriHandler = LocalUriHandler.current
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.Key, contentDescription = null)
-            Column(Modifier.weight(1f)) {
-                Text("Add your free Gemini API key", fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Needed to translate or host a meeting. Joining a meeting and the demo work without it.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Filled.Key, contentDescription = null)
+                Text("Translation needs a free Gemini API key", fontWeight = FontWeight.SemiBold)
             }
-            OutlinedButton(onClick = onSettings) { Text("Add key") }
+            Text(
+                "This version doesn't include one. Paste yours below: it is stored only on this device. Joining meetings works without it.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedTextField(
+                value = key,
+                onValueChange = { key = it },
+                label = { Text("Gemini API key") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onSave(key) }, enabled = key.isNotBlank()) { Text("Save") }
+                TextButton(onClick = { uriHandler.openUri("https://aistudio.google.com/apikey") }) { Text("Get a free key") }
+            }
         }
     }
 }

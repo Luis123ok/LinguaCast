@@ -139,7 +139,7 @@ class RoomRemoteBackend(
 
     override fun onAudio(speaker: String, wav: ByteArray) {
         val engine = transcriber ?: run {
-            _state.update { it.copy(error = "Add a Gemini API key in Settings to speak from this device in a meeting.") }
+            _state.update { it.copy(error = "Add a Gemini API key on the Home tab to speak from this device in a meeting.") }
             return
         }
         scope.launch {

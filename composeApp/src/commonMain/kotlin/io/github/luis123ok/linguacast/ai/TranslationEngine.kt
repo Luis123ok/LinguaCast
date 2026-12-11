@@ -26,6 +26,19 @@ enum class AnalysisLanguage(val label: String, val englishName: String) {
     ENGLISH("English", "English"),
     SPANISH("Español", "Spanish"),
     RUSSIAN("Русский", "Russian"),
+    CHINESE("中文", "Simplified Chinese"),
+    HINDI("हिन्दी", "Hindi"),
+    ARABIC("العربية", "Arabic"),
+    FRENCH("Français", "French"),
+    PORTUGUESE("Português", "Portuguese"),
+    GERMAN("Deutsch", "German"),
+    JAPANESE("日本語", "Japanese"),
+    ;
+
+    companion object {
+        /** The analysis is written in the user's own language. */
+        fun of(language: Language): AnalysisLanguage = entries.firstOrNull { it.name == language.name } ?: ENGLISH
+    }
 }
 
 /**
@@ -60,8 +73,8 @@ interface TranslationEngine {
 
 /** Errors the UI knows how to explain to the user. */
 sealed class EngineException(message: String) : Exception(message) {
-    class MissingApiKey : EngineException("Add your free Gemini API key in Settings, or try Demo mode.")
-    class InvalidApiKey : EngineException("Gemini rejected the API key. Check it in Settings.")
+    class MissingApiKey : EngineException("Add your free Gemini API key on the Home tab.")
+    class InvalidApiKey : EngineException("Gemini rejected the API key. Paste a new one on the Home tab.")
     class RateLimited : EngineException("Free-tier limit reached. Waiting a moment before retrying…")
     class Network(detail: String) : EngineException("Network error: $detail")
     class BadResponse(detail: String) : EngineException("Unexpected AI response: $detail")

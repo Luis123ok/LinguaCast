@@ -58,11 +58,11 @@ fun TranslatorTab(
     onRealTime: () -> Unit,
     onTurnByTurn: () -> Unit,
     onHowItWorks: () -> Unit,
-    onSettings: () -> Unit,
+    onSaveApiKey: (String) -> Unit,
 ) {
     var identifying by remember { mutableStateOf(false) }
 
-    if (!hasApiKey) ApiKeyCard(onSettings)
+    if (!hasApiKey) ApiKeyCard(onSaveApiKey)
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

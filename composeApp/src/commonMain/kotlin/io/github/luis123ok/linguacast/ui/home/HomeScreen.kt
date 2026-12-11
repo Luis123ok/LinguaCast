@@ -16,18 +16,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,13 +48,12 @@ enum class MainTab(val label: String, val icon: ImageVector) {
     MEETINGS("Meetings", Icons.Filled.Groups),
 }
 
-/** App shell: top bar with settings, the selected tab, and the bottom navigation bar. */
+/** App shell: top bar, the selected tab, and the bottom navigation bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     tab: MainTab,
     onTabChange: (MainTab) -> Unit,
-    onSettings: () -> Unit,
     translatorTab: @Composable () -> Unit,
     meetingsTab: @Composable () -> Unit,
     homeTab: @Composable () -> Unit,
@@ -64,9 +62,6 @@ fun MainScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(if (tab == MainTab.HOME) "LinguaCast" else tab.label, fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
-                },
             )
         },
         bottomBar = {
@@ -99,9 +94,9 @@ fun MainScreen(
 
 /** Welcome tab: only what LinguaCast is, with pictures of what it does. No buttons: the tabs below are the way in. */
 @Composable
-fun HomeTab(hasApiKey: Boolean, onSettings: () -> Unit) {
+fun HomeTab(hasApiKey: Boolean, onSaveApiKey: (String) -> Unit, canChangeKey: Boolean = false, onClearApiKey: () -> Unit = {}) {
     Hero()
-    if (!hasApiKey) ApiKeyCard(onSettings)
+    if (!hasApiKey) ApiKeyCard(onSaveApiKey)
 
     Showcase(
         title = "Multilingual meetings",
@@ -121,6 +116,9 @@ fun HomeTab(hasApiKey: Boolean, onSettings: () -> Unit) {
             "translated aloud.",
     ) { ConversationIllustration() }
 
+    if (canChangeKey) {
+        TextButton(onClick = onClearApiKey) { Text("Change my Gemini API key") }
+    }
     Text(
         "Android · Desktop · Web — one Kotlin Multiplatform codebase",
         style = MaterialTheme.typography.bodySmall,
